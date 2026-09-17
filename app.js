@@ -103,7 +103,7 @@ function parseSheetData(data, detector, label){
 // FUNGSI LOAD DATA - VERSI PROXY (BEBAS FILTER)
 // ==========================================
 function loadGoogleSheetJsonp(id, sheet, onSuccess, onError) {
-    const DEPLOYMENT_ID = "AKfycbzjsigj7wNbiZrL9wF_Szzrk66k6IBer0XTovn9tdLBa41wVXQUX-ZGbAMo3-NfdVypjg";
+    const DEPLOYMENT_ID = "AKfycby526vi4tlZgPH9TwyHSRc7hCFystJSTtrl-zqS8Hz2Fe4reyPaeLNc3XGNhqYkLO9Q8A";
     const proxyUrl = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec?id=${id}&sheet=${encodeURIComponent(sheet)}`;
     
     console.log(`📥 Memuat data dari proxy: ${sheet}`);
