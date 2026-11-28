@@ -598,7 +598,6 @@ function renderYearChartInModal(){
 }
 function closeYearChartModal(){const m=$("yearChartModal");if(m){m.classList.remove("show");m.style.display="none";}if(window.yearChartModalInstance){window.yearChartModalInstance.destroy();window.yearChartModalInstance=null;}}
 
-function renderDestanaTable(){
   let capSort={key:"nama",dir:1};
 document.addEventListener("click",e=>{
   const th=e.target.closest&&e.target.closest("#destanaCapaianTable th[data-sort]"); if(!th)return;
