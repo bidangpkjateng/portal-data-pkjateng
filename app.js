@@ -599,11 +599,20 @@ function renderYearChartInModal(){
 function closeYearChartModal(){const m=$("yearChartModal");if(m){m.classList.remove("show");m.style.display="none";}if(window.yearChartModalInstance){window.yearChartModalInstance.destroy();window.yearChartModalInstance=null;}}
 
 function renderDestanaTable(){
+  let capSort={key:"nama",dir:1};
+document.addEventListener("click",e=>{
+  const th=e.target.closest&&e.target.closest("#destanaCapaianTable th[data-sort]"); if(!th)return;
+  const k=th.dataset.sort;
+  capSort=capSort.key===k?{key:k,dir:-capSort.dir}:{key:k,dir:k==="nama"?1:-1};
+  renderDestanaTable();
+});
+function renderDestanaTable(){
   const tb=document.querySelector("#destanaCapaianTable tbody"); if(!tb)return;
   const rows=Object.entries(pctByKab||{})
     .filter(([k])=>k&&!/^(PROV|JAWA TENGAH|JATENG|TOTAL)/.test(k))
     .map(([k,v])=>({nama:k,desa:v.desa||DESA_PER_KAB[k]||0,destana:v.total||0,pct:v.pct||0}))
-    .sort((a,b)=>a.nama.localeCompare(b.nama,"id"));
+    .sort((a,b)=>{const k=capSort.key;const r=k==="nama"?a.nama.localeCompare(b.nama,"id"):a[k]-b[k];return r!==0?r*capSort.dir:a.nama.localeCompare(b.nama,"id");});
+  document.querySelectorAll("#destanaCapaianTable th[data-sort]").forEach(th=>{const a=th.dataset.sort===capSort.key;th.textContent=th.dataset.label+(a?(capSort.dir>0?" ▲":" ▼"):" ⇅");});
   if(!rows.length){tb.innerHTML='<tr><td colspan="4">Memuat data...</td></tr>';return;}
   const fp=x=>x.toFixed(2).replace(".",",")+"%";
   const sd=rows.reduce((a,r)=>a+r.desa,0), st=rows.reduce((a,r)=>a+r.destana,0);
