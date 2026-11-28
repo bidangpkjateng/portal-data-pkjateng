@@ -498,20 +498,38 @@ const barTopLabelsPlugin = {
   }
 };
 
+let kabDataCache=[], kabChartMode="";
+function isDesktopKab(){return window.innerWidth>900}
+function drawKabChart(){
+  if(!$("kabChart"))return;
+  const desktop=isDesktopKab();
+  kabChartMode=desktop?"d":"m";
+  const sel=$("kabSortSelect");
+  const mode=sel?sel.value:"count";
+  let data=[...kabDataCache];
+  if(kabChart)kabChart.destroy();
+  if(!desktop){
+    const kabMainData=data.sort((a,b)=>b[1]-a[1]).slice(0,25);
+    const kabEndLabelsPlugin={id:"kabEndLabels",afterDatasetsDraw(chart){const meta=chart.getDatasetMeta(0),ctx=chart.ctx;ctx.save();ctx.font="700 10px Segoe UI,Arial";ctx.fillStyle="#334155";ctx.textAlign="left";ctx.textBaseline="middle";meta.data.forEach((bar,i)=>{const val=chart.data.datasets[0].data[i]; if(val==null)return; ctx.fillText(String(val),bar.x+6,bar.y);});ctx.restore();}};
+    kabChart=new Chart($("kabChart"),{type:"bar",data:{labels:kabMainData.map(x=>x[0]),datasets:[{label:"Jumlah DESTANA",data:kabMainData.map(x=>x[1]),backgroundColor:"#56CCF2",borderRadius:3,barThickness:16,maxBarThickness:18}]},plugins:[kabEndLabelsPlugin],options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{left:2,right:30,top:4,bottom:4}},interaction:{mode:"nearest",intersect:true,axis:"y"},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{beginAtZero:true,ticks:{precision:0,font:{size:10}}},y:{ticks:{font:{size:9.5},autoSkip:false,padding:4},grid:{display:false}}}}});
+    return;
+  }
+  data = mode==="alpha" ? data.sort((a,b)=>String(a[0]).localeCompare(String(b[0]),"id")) : data.sort((a,b)=>b[1]-a[1]);
+  const topLabels={id:"kabTopLabels",afterDatasetsDraw(chart){const meta=chart.getDatasetMeta(0),ctx=chart.ctx;ctx.save();ctx.font="700 10px Segoe UI,Arial";ctx.fillStyle="#334155";ctx.textAlign="center";ctx.textBaseline="bottom";meta.data.forEach((bar,i)=>{const v=chart.data.datasets[0].data[i];if(v==null)return;ctx.fillText(String(v),bar.x,bar.y-4);});ctx.restore();}};
+  kabChart=new Chart($("kabChart"),{type:"bar",data:{labels:data.map(x=>x[0]),datasets:[{label:"Jumlah DESTANA",data:data.map(x=>x[1]),backgroundColor:"#2F80ED",borderRadius:2}]},plugins:[topLabels],options:{indexAxis:"x",responsive:true,maintainAspectRatio:false,layout:{padding:{top:22}},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:60,minRotation:45,autoSkip:false}},y:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="kabSortSelect")drawKabChart();});
+let kabResizeT;window.addEventListener("resize",()=>{clearTimeout(kabResizeT);kabResizeT=setTimeout(()=>{if((isDesktopKab()?"d":"m")!==kabChartMode)drawKabChart();},200);});
 function renderCharts(c){
  const selectedKab = globalKab;
  const activeRows = (selectedKab && c.kab >= 0) 
    ? R.filter(r => n(r[c.kab]) === n(selectedKab))
    : R;
 
- if($("kabChart")){
-   const kabData=Object.entries(countByData(R, c.kab, r=>c.status<0||statusIs(r[c.status],"PEMBENTUKAN"))).filter(x=>String(x[0]??"").trim()).sort((a,b)=>b[1]-a[1]);
-   // Tampilkan lebih banyak kab/kota agar area panel terisi lebih proporsional.
-   const kabMainData=kabData.slice(0,25);
-   const kabEndLabelsPlugin={id:"kabEndLabels",afterDatasetsDraw(chart){const meta=chart.getDatasetMeta(0),ctx=chart.ctx;ctx.save();ctx.font="700 10px Segoe UI,Arial";ctx.fillStyle="#334155";ctx.textAlign="left";ctx.textBaseline="middle";meta.data.forEach((bar,i)=>{const val=chart.data.datasets[0].data[i]; if(val==null)return; ctx.fillText(String(val),bar.x+6,bar.y);});ctx.restore();}};
-   if(kabChart)kabChart.destroy();
-   kabChart=new Chart($("kabChart"),{type:"bar",data:{labels:kabMainData.map(x=>x[0]),datasets:[{label:"Jumlah DESTANA",data:kabMainData.map(x=>x[1]),backgroundColor:"#56CCF2",borderRadius:3,barThickness:16,maxBarThickness:18}]},plugins:[kabEndLabelsPlugin],options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{left:2,right:30,top:4,bottom:4}},interaction:{mode:"nearest",intersect:true,axis:"y"},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{beginAtZero:true,ticks:{precision:0,font:{size:10}}},y:{ticks:{font:{size:9.5},autoSkip:false,padding:4},grid:{display:false}}}}});
- }
+if($("kabChart")){
+  kabDataCache=Object.entries(countByData(R, c.kab, r=>c.status<0||statusIs(r[c.status],"PEMBENTUKAN"))).filter(x=>String(x[0]??"").trim()).sort((a,b)=>b[1]-a[1]);
+  drawKabChart();
+}
 
  if($("fundChart")){
    const fund=Object.entries(countByData(activeRows, c.sumber)).sort((a,b)=>b[1]-a[1]);
