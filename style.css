@@ -580,3 +580,11 @@ body.map-expanded-open{overflow:hidden;}
 
 /* v71 dashboard angka ringkas + ikon */
 .dashboard-number-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.dashboard-number-kpis .dash-kpi{min-height:96px}.dashboard-number-kpis .kpi-icon{display:grid;place-items:center}.dashboard-number-kpis .kpi-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.dashboard-number-kpis .dash-kpi strong{font-size:28px}.dashboard-number-kpis .dash-kpi small{display:none}@media(max-width:700px){.dashboard-number-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.destana-capaian-wrap{flex:1 1 auto;max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#destanaCapaianTable{width:100%;border-collapse:collapse;font-size:12px}
+#destanaCapaianTable th{position:sticky;top:0;background:#0d3b66;color:#fff;padding:9px 8px;text-align:center}
+#destanaCapaianTable td{padding:7px 8px;border-top:1px solid var(--line);text-align:center}
+#destanaCapaianTable td:first-child{text-align:left;font-weight:600}
+#destanaCapaianTable tr.total td{position:sticky;bottom:0;background:#eaf3fa;font-weight:800}
+.destana-kab-full{width:100%;margin-bottom:18px}
+.destana-kab-full canvas#kabChart{height:520px!important;max-height:none!important}
