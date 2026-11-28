@@ -591,3 +591,6 @@ body.map-expanded-open{overflow:hidden;}
 #destanaCapaianTable th:nth-child(2),#destanaCapaianTable td:nth-child(2){width:22%}
 #destanaCapaianTable th:nth-child(3),#destanaCapaianTable td:nth-child(3){width:20%}
 #destanaCapaianTable th:nth-child(4),#destanaCapaianTable td:nth-child(4){width:24%}
+@media(max-width:900px){
+  .destana-kab-full canvas#kabChart{height:780px!important;max-height:none!important}
+}
