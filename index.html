@@ -119,10 +119,11 @@
 
   <!-- SEBARAN DESTANA + PETA DESTANA -->
   <div class="destana-year-map-grid">
-    <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran DESTANA per Kabupaten/Kota</h3><p>Jumlah DESTANA dengan status Pembentukan</p></div><button class="chartlink" type="button" data-chart-all>Lihat semua</button></div><canvas id="kabChart"></canvas></div>
+  <div class="panel destana-capaian-panel"><div class="charthead"><div><h3>Capaian DESTANA per Kabupaten/Kota</h3><p>Jumlah desa, Destana, dan persentase capaian</p></div></div><div class="destana-capaian-wrap"><table id="destanaCapaianTable"><thead><tr><th>Kab/Kota</th><th>Jumlah Desa</th><th>Destana</th><th>Persentase</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel destana-map-panel" id="destanaMapPanel"><div class="maphead"><div><h3>Peta DESTANA</h3><p>Lokasi berdasarkan Latitude dan Longitude pada INPUT DATA.</p></div><div class="map-actions"><span id="coordInfo" class="mapinfo">—</span><button type="button" class="map-expand-btn" id="destanaMapExpand">⛶ Perbesar Peta</button></div></div><div id="destanaMap"></div><div id="destanaMapLegend" class="destana-map-legend" aria-label="Keterangan warna peta DESTANA"></div></div>
-  </div>
-
+  </div> 
+    <div class="panel chartpanel destana-kab-full"><div class="charthead"><div><h3>Sebaran DESTANA per Kabupaten/Kota</h3><p>Jumlah DESTANA dengan status Pembentukan</p></div><button class="chartlink" type="button" data-chart-all>Lihat semua</button></div><canvas id="kabChart"></canvas></div>
+ 
   <!-- PANEL DATA TABEL PALING BAWAH -->
   <div class="panel tablepanel">
     <div class="filters"><input id="search" placeholder="🔎 Cari kabupaten, kecamatan, desa..."><select id="kab"><option value="">Semua Kabupaten/Kota</option></select><select id="year"><option value="">Semua Tahun</option></select><select id="status"><option value="">Semua Status</option></select></div>
