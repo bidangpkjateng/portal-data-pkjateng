@@ -505,6 +505,7 @@ function drawKabChart(){
   const desktop=isDesktopKab();
   kabChartMode=desktop?"d":"m";
   const sel=$("kabSortSelect");
+  if(sel)sel.style.display=desktop?"":"none";
   const mode=sel?sel.value:"count";
   let data=[...kabDataCache];
   if(kabChart)kabChart.destroy();
