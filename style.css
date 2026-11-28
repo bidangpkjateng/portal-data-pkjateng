@@ -580,38 +580,14 @@ body.map-expanded-open{overflow:hidden;}
 
 /* v71 dashboard angka ringkas + ikon */
 .dashboard-number-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.dashboard-number-kpis .dash-kpi{min-height:96px}.dashboard-number-kpis .kpi-icon{display:grid;place-items:center}.dashboard-number-kpis .kpi-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.dashboard-number-kpis .dash-kpi strong{font-size:28px}.dashboard-number-kpis .dash-kpi small{display:none}@media(max-width:700px){.dashboard-number-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.destana-capaian-wrap{flex:1 1 auto;max-height:470px;overflow:auto;border:1px solid var(--line);border-radius:10px}
-.destana-capaian-wrap{overflow-x:hidden!important}
-#destanaCapaianTable{
-  width:100%!important;
-  min-width:0!important;
-  table-layout:fixed!important;
-  font-size:11px;
-}
-#destanaCapaianTable th,
-#destanaCapaianTable td{
-  padding:6px 4px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-#destanaCapaianTable th:nth-child(1),
-#destanaCapaianTable td:nth-child(1){width:34%;text-align:left}
-#destanaCapaianTable th:nth-child(2),
-#destanaCapaianTable td:nth-child(2){width:22%}
-#destanaCapaianTable th:nth-child(3),
-#destanaCapaianTable td:nth-child(3){width:20%}
-#destanaCapaianTable th:nth-child(4),
-#destanaCapaianTable td:nth-child(4){width:24%}
-.destana-kab-full{width:100%;margin-bottom:18px}
-.destana-kab-full canvas#kabChart{height:520px!important;max-height:none!important}
-@media(min-width:901px){
-  .destana-kab-full canvas#kabChart{height:440px!important}
-  .destana-kab-full [data-chart-all]{display:none}
-}
-@media(max-width:900px){#kabSortSelect{display:none}}
-@media(min-width:901px){
-  .destana-kab-full canvas#kabChart{height:440px!important}
-  .destana-kab-full [data-chart-all]{display:none}
-}
-@media(max-width:900px){#kabSortSelect{display:none}}
+.destana-capaian-panel{display:flex;flex-direction:column}
+.destana-capaian-wrap{height:470px;overflow-y:auto!important;overflow-x:hidden!important;border:1px solid var(--line);border-radius:10px}
+#destanaCapaianTable{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0;font-size:11px}
+#destanaCapaianTable th{position:sticky;top:0;z-index:3;background:#0d3b66!important;color:#fff!important;font-weight:800;padding:8px 4px;text-align:center}
+#destanaCapaianTable td{padding:6px 4px;border-top:1px solid var(--line);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#destanaCapaianTable td:first-child{text-align:left;font-weight:600}
+#destanaCapaianTable tr.total td{position:sticky;bottom:0;z-index:2;background:#eaf3fa!important;font-weight:800;border-top:2px solid #0d3b66}
+#destanaCapaianTable th:nth-child(1),#destanaCapaianTable td:nth-child(1){width:34%}
+#destanaCapaianTable th:nth-child(2),#destanaCapaianTable td:nth-child(2){width:22%}
+#destanaCapaianTable th:nth-child(3),#destanaCapaianTable td:nth-child(3){width:20%}
+#destanaCapaianTable th:nth-child(4),#destanaCapaianTable td:nth-child(4){width:24%}
