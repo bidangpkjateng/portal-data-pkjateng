@@ -592,7 +592,5 @@ body.map-expanded-open{overflow:hidden;}
 #destanaCapaianTable th:nth-child(3),#destanaCapaianTable td:nth-child(3){width:20%}
 #destanaCapaianTable th:nth-child(4),#destanaCapaianTable td:nth-child(4){width:24%}
 @media(max-width:900px){
-  .destana-kab-full canvas#kabChart{height:780px!important;max-height:none!important}
+  .destana-kab-full canvas#kabChart{height:560px!important;max-height:none!important}
 }
-#destanaCapaianTable th[data-sort]{cursor:pointer;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#destanaCapaianTable th[data-sort]:hover{background:#1976a8!important}
