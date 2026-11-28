@@ -603,3 +603,15 @@ body.map-expanded-open{overflow:hidden;}
 #destanaCapaianTable td:nth-child(3){width:20%}
 #destanaCapaianTable th:nth-child(4),
 #destanaCapaianTable td:nth-child(4){width:24%}
+.destana-kab-full{width:100%;margin-bottom:18px}
+.destana-kab-full canvas#kabChart{height:520px!important;max-height:none!important}
+@media(min-width:901px){
+  .destana-kab-full canvas#kabChart{height:440px!important}
+  .destana-kab-full [data-chart-all]{display:none}
+}
+@media(max-width:900px){#kabSortSelect{display:none}}
+@media(min-width:901px){
+  .destana-kab-full canvas#kabChart{height:440px!important}
+  .destana-kab-full [data-chart-all]{display:none}
+}
+@media(max-width:900px){#kabSortSelect{display:none}}
