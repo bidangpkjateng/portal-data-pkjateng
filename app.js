@@ -1892,8 +1892,13 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
   function dashDestanaByKab(){
     try{const c=cols();const map={};(Array.isArray(R)?R:[]).forEach(r=>{if(c.status>=0&&!statusIs(r[c.status],"PEMBENTUKAN"))return;const k=String(r[c.kab]??"").trim();if(k)map[k]=(map[k]||0)+1;});return Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,15);}catch(_){return [];}
   }
-  function dashLidiByYear(){
-    const m={};(Array.isArray(LIDI_DATA)?LIDI_DATA:[]).forEach(r=>{const y=parseYearValue(r.tahun);if(Number.isFinite(y))m[y]=(m[y]||0)+1;});return Object.entries(m).sort((a,b)=>Number(a[0])-Number(b[0]));
+    function dashParseYear(v){
+    const s=String(v??"").trim(); if(!s)return NaN;
+    const n=Number(s); if(Number.isFinite(n)&&n>1900&&n<2200)return Math.round(n);
+    const m=s.match(/(19|20)\d{2}/); return m?Number(m[0]):NaN;
+  }
+ function dashLidiByYear(){
+    const m={};(Array.isArray(LIDI_DATA)?LIDI_DATA:[]).forEach(r=>{const y=dashParseYear(r.tahun);if(Number.isFinite(y))m[y]=(m[y]||0)+1;});return Object.entries(m).sort((a,b)=>Number(a[0])-Number(b[0]));
   }
   function dashDocRows(){return (Array.isArray(DOC_DATA)&&DOC_DATA.length?DOC_DATA:DOC_FALLBACK||[]).map(x=>typeof docCleanRow==='function'?docCleanRow(x):x);}
   function dashDocSummary(){const rows=dashDocRows();return {total:rows.length,active:rows.filter(r=>String(r.status||'').toUpperCase().includes('AKTIF')&&!String(r.status||'').toUpperCase().includes('TIDAK')).length,inactive:rows.filter(r=>String(r.status||'').toUpperCase().includes('TIDAK AKTIF')).length,reg:rows.filter(r=>docIsReg(r)).length};}
