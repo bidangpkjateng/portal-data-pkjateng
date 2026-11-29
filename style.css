@@ -594,3 +594,21 @@ body.map-expanded-open{overflow:hidden;}
 @media(max-width:900px){
   .destana-kab-full canvas#kabChart{height:560px!important;max-height:none!important}
 }
+/* Blok oranye dashboard */
+.main:has(#dashboard.active) .topbar{background:#C2410C;border-radius:18px 18px 0 0;padding:16px 22px 6px;margin-bottom:0}
+.main:has(#dashboard.active) .topbar .eyebrow{color:#fed7aa}
+.main:has(#dashboard.active) .topbar h1{color:#fff;font-size:22px}
+.main:has(#dashboard.active) .topbar .menubtn{background:#fff;color:#9A3412;border-color:#fff}
+.main:has(#dashboard.active) .connection,
+.main:has(#dashboard.active) .connection.ok,
+.main:has(#dashboard.active) .connection.bad{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
+#dashboard .dash-head{background:#C2410C;border-radius:0 0 18px 18px;padding:2px 22px 20px;margin:0 0 18px;align-items:center}
+#dashboard .dash-head p{color:rgba(255,255,255,.9)}
+#dashboard .dash-head .dash-status{background:#fff;border-color:#fff;color:#9A3412;font-weight:700}
+#dashboard .dash-head .secondary{background:#fff;border-color:#fff;color:#9A3412}
+#dashboard .dash-head .secondary:hover{background:#ffedd5}
+@media(max-width:700px){
+  .main:has(#dashboard.active) .topbar{padding:14px 16px 4px}
+  .main:has(#dashboard.active) .topbar h1{font-size:18px}
+  #dashboard .dash-head{padding:2px 16px 16px}
+}
