@@ -1947,7 +1947,18 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     if ($("dashDokRpb")) $("dashDokRpb").textContent = fmt(dokRpb);
     if ($("dashDokRpkb")) $("dashDokRpkb").textContent = fmt(dokRpkb);
     if ($("dashDokRenkon")) $("dashDokRenkon").textContent = fmt(dokRenkon);
-
+    // === PANEL DOKUMEN DI DASHBOARD ===
+    if($("dashDokPanelRows")){
+      const isDok=r=>{const a=String(r.akses||"").trim().toUpperCase();return a==="DOK"||a==="DOKUMEN"||a==="";};
+      const isAktif=r=>{const u=String(r.status||"").toUpperCase();return u.includes("AKTIF")&&!u.includes("TIDAK");};
+      const dRows=dashDocRows().filter(isDok);
+      const groups=[["KRB",["KRB"]],["RPB",["RPB"]],["RPKB",["RPKB"]],["Renkon",renkonTypes]];
+      $("dashDokPanelRows").innerHTML=groups.map(([nama,list])=>{
+        const sub=dRows.filter(r=>list.includes(String(r.jenis||"").trim().toUpperCase()));
+        const tot=sub.length, ak=sub.filter(isAktif).length, p=tot?ak/tot*100:0;
+        return `<div class="dok-row"><div class="dok-row-h"><b>${nama}</b><span>${fmt(tot)} dokumen · ${fmt(ak)} aktif</span></div><div class="dok-bar"><i style="width:${p}%"></i></div></div>`;
+      }).join("");
+    }
     if(typeof Chart==='undefined')return;
     // DESTANA chart
     const dctx=$('dashDestanaChart');
