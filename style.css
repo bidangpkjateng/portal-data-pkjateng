@@ -670,3 +670,5 @@ body.map-expanded-open{overflow:hidden;}
   .dash-kpis-doc .dash-kpi label{font-size:10px}
   .dash-kpis-doc .dash-kpi strong{font-size:24px}
 }
+.nav{font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif;font-weight:700;font-size:13px;letter-spacing:.2px}
+.nav[data-page="dashboard"] span{text-transform:uppercase;letter-spacing:.6px}
