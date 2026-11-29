@@ -628,13 +628,13 @@ body.map-expanded-open{overflow:hidden;}
 .dash-ring-in span{font-size:10px;color:#6b7b8d}
 .dash-ring-info{font-size:13px;color:#33475b;line-height:1.5}
 .dash-mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.dash-mini .m{border:1px solid #e3eaf2;border-left:4px solid #94a3b8;border-radius:12px;padding:10px 12px;background:#f8fafc}
-.dash-mini .m strong{display:block;font-size:22px;line-height:1.1;color:#11243b}
-.dash-mini .m span{font-size:10.5px;color:#6b7b8d}
-.dash-mini .g{border-left-color:#2e9f62}
-.dash-mini .y{border-left-color:#e8a317}
-.dash-mini .o{border-left-color:#ea7a1a}
-.dash-mini .r{border-left-color:#c62828}
+.dash-mini .m{border:0;border-radius:12px;padding:12px 14px;color:#fff}
+.dash-mini .m strong{display:block;font-size:24px;line-height:1.1;color:inherit}
+.dash-mini .m span{display:block;margin-top:3px;font-size:11px;font-weight:600;color:inherit;opacity:.95}
+.dash-mini .g{background:#2e9f62}
+.dash-mini .y{background:#f2b705;color:#3d2c00}
+.dash-mini .o{background:#e0690f}
+.dash-mini .r{background:#c62828}
 .dash-rank{display:grid;grid-template-columns:1fr;gap:14px}
 .dash-rank h4{margin:0 0 6px;font-size:12px;color:#33475b}
 .dash-rank ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
