@@ -853,7 +853,7 @@ function showDetail(rowIndex){
     if(!label) continue;
     items.push([i,label]);
   }
-  if($("detailGrid")) $("detailGrid").innerHTML=items.map(([i,label])=>`<div class="detailitem"><label>${esc(label)}</label><div>${esc(r[i]??"—")||"—"}</div>`).join("");
+  if($("detailGrid")) $("detailGrid").innerHTML=items.map(([i,label])=>`<div class="detailitem"><label>${esc(label)}</label><div>${esc(r[i]??"—")||"—"}</div></div>`).join("");
   if($("detailModal")) $("detailModal").classList.add("show");
 }
 
