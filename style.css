@@ -672,3 +672,8 @@ body.map-expanded-open{overflow:hidden;}
 }
 .nav{font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif;font-weight:700;font-size:13px;letter-spacing:.2px}
 .nav[data-page="dashboard"] span{text-transform:uppercase;letter-spacing:.6px}
+#detailGrid.detailgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:#fff;padding:16px 20px 22px}
+#detailGrid .detailitem{background:#f6f9fc;border:1px solid #e3eaf2;border-radius:12px;padding:11px 14px}
+#detailGrid .detailitem label{font-size:10px;margin-bottom:4px;color:#6b7b8d}
+#detailGrid .detailitem div{font-size:14px;font-weight:700;color:#11243b}
+@media(max-width:650px){#detailGrid.detailgrid{grid-template-columns:1fr;padding:12px}}
