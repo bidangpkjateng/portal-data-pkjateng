@@ -93,18 +93,25 @@
     </span>
   </div>
 </div>
-<div class="dash-row">
+<div class="dash-layout">
   <div class="panel dash-panel" id="dashDestanaPanel">
     <div class="charthead"><div><h3>DESTANA</h3><p>Capaian pembentukan DESTANA Jawa Tengah</p></div><button class="chartlink" type="button" data-jump="destana">Lihat detail</button></div>
-    <div class="dash-destana-body">
+    <div class="dash-destana-top">
       <div class="dash-ring" id="dashRing"><div class="dash-ring-in"><strong id="dashPct">—</strong><span>capaian</span></div></div>
       <div class="dash-ring-info"><b id="dashRingDestana">—</b> dari <b id="dashRingDesa">—</b> desa/kelurahan sudah terbentuk DESTANA.</div>
-      <div class="dash-rank">
-        <div><h4>5 Tertinggi</h4><ul id="dashTop"></ul></div>
-        <div><h4>5 Terendah</h4><ul id="dashLow" class="low"></ul></div>
-      </div>
+    </div>
+    <div class="dash-mini">
+      <div class="m g"><strong id="dashMiniHi">—</strong><span>Kab/Kota capaian ≥ 50%</span></div>
+      <div class="m y"><strong id="dashMiniMid">—</strong><span>Kab/Kota capaian 26-50%</span></div>
+      <div class="m o"><strong id="dashMiniOr">—</strong><span>Kab/Kota capaian 10-25%</span></div>
+      <div class="m r"><strong id="dashMiniRed">—</strong><span>Kab/Kota capaian &lt; 10%</span></div>
+    </div>
+    <div class="dash-rank">
+      <div><h4>5 Tertinggi</h4><ul id="dashTop"></ul></div>
+      <div><h4>5 Terendah</h4><ul id="dashLow" class="low"></ul></div>
     </div>
   </div>
+  <div class="dash-side" id="dashSide"></div>
 </div>
   <div class="updatebar dashboard-updatebar"><span>Dashboard sementara — rangkuman akan disempurnakan setelah seluruh data modul terisi.</span><span>Sumber data: Google Sheets & data modul</span></div>
 </section>
