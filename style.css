@@ -662,3 +662,11 @@ body.map-expanded-open{overflow:hidden;}
 .dash-total span{font-size:11px;color:#6b7b8d}
 .dash-chart-box{position:relative;height:190px}
 @media(max-width:560px){.dash-pair{grid-template-columns:1fr}}
+.dash-kpis-doc{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){
+  .dash-kpis-doc{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+  .dash-kpis-doc .dash-kpi{padding:12px;gap:9px;min-height:84px}
+  .dash-kpis-doc .kpi-icon{width:34px;height:34px;flex:0 0 34px}
+  .dash-kpis-doc .dash-kpi label{font-size:10px}
+  .dash-kpis-doc .dash-kpi strong{font-size:24px}
+}
