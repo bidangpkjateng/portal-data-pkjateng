@@ -630,7 +630,11 @@ function renderDashDestana(){
   $("dashRingDestana").textContent=fn(st);
   $("dashRingDesa").textContent=fn(sd);
   $("dashRing").style.background=`conic-gradient(#C2410C ${p}%,#e6edf5 0)`;
-  const li=r=>`<li><span class="n">${r.nama}</span><span class="b"><i style="width:${Math.min(100,r.pct)}%"></i></span><em>${fp(r.pct)}</em></li>`;
+  $("dashMiniHi").textContent=rows.filter(r=>r.pct>=50).length;
+  $("dashMiniMid").textContent=rows.filter(r=>r.pct>25&&r.pct<50).length;
+  $("dashMiniOr").textContent=rows.filter(r=>r.pct>=10&&r.pct<=25).length;
+  $("dashMiniRed").textContent=rows.filter(r=>r.pct<10).length;
+ const li=r=>`<li><span class="n">${r.nama}</span><span class="b"><i style="width:${Math.min(100,r.pct)}%"></i></span><em>${fp(r.pct)}</em></li>`;
   const byPct=[...rows].sort((a,b)=>b.pct-a.pct);
   $("dashTop").innerHTML=byPct.slice(0,5).map(li).join("");
   $("dashLow").innerHTML=byPct.slice(-5).reverse().map(li).join("");
