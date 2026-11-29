@@ -645,3 +645,14 @@ body.map-expanded-open{overflow:hidden;}
 .dash-rank ul.low .b i{background:#d9480f}
 .dash-rank em{font-style:normal;text-align:right;font-weight:700;color:#11243b}
 @media(max-width:900px){.dash-layout{grid-template-columns:1fr}}
+.dok-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.dok-mini .dm{border-radius:12px;padding:10px 12px;background:#6d3fb2;color:#fff}
+.dok-mini .dm.a{background:#2e9f62}
+.dok-mini .dm.i{background:#c62828}
+.dok-mini strong{display:block;font-size:22px;line-height:1.1;color:inherit}
+.dok-mini span{font-size:11px;font-weight:600;opacity:.95;color:inherit}
+.dok-row{margin-bottom:11px}
+.dok-row-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#33475b;margin-bottom:4px}
+.dok-row-h span{color:#6b7b8d;font-size:11px}
+.dok-bar{height:9px;background:#eef2f7;border-radius:6px;overflow:hidden}
+.dok-bar i{display:block;height:100%;background:#2e9f62;border-radius:6px}
