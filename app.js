@@ -578,11 +578,11 @@ function getColorByPct(pct){
   if (p > 100) p = 100; // FORCE MAKSIMAL 100%
   
   // === LOGIKA WARNA (TETAP SAMA DENGAN YANG SUDAH ADA) ===
-  if (p <= 10) return '#d73027';       // 0-10% merah
-  if (p <= 25) return '#f39c12';       // >10-25% orange
-  if (p <= 50) return '#ffd92f';       // >25-50% kuning
-  if (p <= 75) return '#a8d08d';       // >50-75% hijau muda
-  return '#006100';                   // >75-100% hijau tua
+  if (p < 10) return '#d73027';       // 0-<10% merah
+if (p < 25) return '#f39c12';       // 10-<25% orange
+if (p < 50) return '#ffd92f';       // 25-<50% kuning
+if (p < 75) return '#a8d08d';       // 50-<75% hijau muda
+return '#006100';                   // 75-100% hijau tua
 }
 
 function renderYearChartInModal(){
@@ -631,8 +631,8 @@ function renderDashDestana(){
   $("dashRingDesa").textContent=fn(sd);
   $("dashRing").style.background=`conic-gradient(#C2410C ${p}%,#e6edf5 0)`;
   $("dashMiniHi").textContent=rows.filter(r=>r.pct>=50).length;
-  $("dashMiniMid").textContent=rows.filter(r=>r.pct>25&&r.pct<50).length;
-  $("dashMiniOr").textContent=rows.filter(r=>r.pct>=10&&r.pct<=25).length;
+  $("dashMiniMid").textContent=rows.filter(r=>r.pct>=25&&r.pct<50).length;
+  $("dashMiniOr").textContent=rows.filter(r=>r.pct>=10&&r.pct<25).length;
   $("dashMiniRed").textContent=rows.filter(r=>r.pct<10).length;
  const li=r=>`<li><span class="n">${r.nama}</span><span class="b"><i style="width:${Math.min(100,r.pct)}%"></i></span><em>${fp(r.pct)}</em></li>`;
   const byPct=[...rows].sort((a,b)=>b.pct-a.pct);
@@ -803,11 +803,11 @@ if (pct > 100) pct = 100;
        $("destanaMapLegend").innerHTML=`
          <div class="map-legend-title">Cakupan Pembentukan DESTANA</div>
          <div class="map-legend-items">
-           <span><i style="background:#d73027"></i>0–10%</span>
-           <span><i style="background:#f39c12"></i>&gt;10–25%</span>
-           <span><i style="background:#ffd92f"></i>&gt;25–50%</span>
-           <span><i style="background:#a8d08d"></i>&gt;50–75%</span>
-           <span><i style="background:#006100"></i>&gt;75–100%</span>
+          <span><i style="background:#d73027"></i>0–&lt;10%</span>
+          <span><i style="background:#f39c12"></i>10–&lt;25%</span>
+          <span><i style="background:#ffd92f"></i>25–&lt;50%</span>
+          <span><i style="background:#a8d08d"></i>50–&lt;75%</span>
+          <span><i style="background:#006100"></i>75–100%</span>
            <span><i style="background:#bdbdbd"></i>Wilayah di luar Jawa Tengah</span>
          </div>`;
      }
