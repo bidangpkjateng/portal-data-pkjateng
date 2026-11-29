@@ -677,3 +677,5 @@ body.map-expanded-open{overflow:hidden;}
 #detailGrid .detailitem label{font-size:10px;margin-bottom:4px;color:#6b7b8d}
 #detailGrid .detailitem div{font-size:14px;font-weight:700;color:#11243b}
 @media(max-width:650px){#detailGrid.detailgrid{grid-template-columns:1fr;padding:12px}}
+.dash-rank h4{display:inline-block;margin:0 0 8px;padding:5px 12px;border-radius:999px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;background:#2e9f62}
+.dash-rank > div:last-child h4{background:#d9480f}
