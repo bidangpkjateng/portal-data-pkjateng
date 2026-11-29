@@ -211,15 +211,19 @@
 .map-expand-btn:hover{background:#f4f8fb;}
 .destana-map-panel.is-expanded{
   position:fixed!important;
-  inset:18px;
+  inset:auto!important;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:min(900px,92vw);
+  max-height:88vh;
   z-index:1000;
   margin:0!important;
   padding:18px;
-  max-height:calc(100vh - 36px);
   overflow:auto;
   box-shadow:0 20px 70px rgba(0,0,0,.28);
 }
-.destana-map-panel.is-expanded #destanaMap{height:calc(100vh - 175px)!important;min-height:420px;}
+.destana-map-panel.is-expanded #destanaMap{height:min(520px,calc(88vh - 190px))!important;min-height:320px;}
 .destana-map-panel.is-expanded .destana-map-legend{margin-bottom:0;}
 body.map-expanded-open{overflow:hidden;}
 @media(max-width:950px){
