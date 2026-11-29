@@ -111,7 +111,17 @@
       <div><h4>5 Terendah</h4><ul id="dashLow" class="low"></ul></div>
     </div>
   </div>
-  <div class="dash-side" id="dashSide"></div>
+  <div class="dash-side" id="dashSide">
+  <div class="panel dash-panel">
+    <div class="charthead"><div><h3>Dokumen Kebencanaan</h3><p>Jumlah dokumen dan status keaktifan per jenis</p></div><button class="chartlink" type="button" data-jump="dokumen">Lihat detail</button></div>
+    <div class="dok-mini">
+      <div class="dm"><strong id="dashDocTotal">—</strong><span>Total dokumen</span></div>
+      <div class="dm a"><strong id="dashDocActive">—</strong><span>Aktif</span></div>
+      <div class="dm i"><strong id="dashDocInactive">—</strong><span>Tidak aktif</span></div>
+    </div>
+    <div id="dashDokPanelRows"></div>
+  </div>
+</div>
 </div>
   <div class="updatebar dashboard-updatebar"><span>Dashboard sementara — rangkuman akan disempurnakan setelah seluruh data modul terisi.</span><span>Sumber data: Google Sheets & data modul</span></div>
 </section>
