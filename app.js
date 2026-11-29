@@ -1910,6 +1910,8 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     if($('dashDestana'))$('dashDestana').textContent=fmt(dest);
     if($('dashLidi'))$('dashLidi').textContent=fmt(lidiCount);
     if($('dashEws'))$('dashEws').textContent=ewsCount?fmt(ewsCount):'—';
+    if($('dashEwsPanelTotal'))$('dashEwsPanelTotal').textContent=ewsCount?fmt(ewsCount):'—';
+    if($('dashLidiPanelTotal'))$('dashLidiPanelTotal').textContent=fmt(lidiCount);
     if($('dashDok'))$('dashDok').textContent=fmt(ds.total);
     if($('dashDocTotal'))$('dashDocTotal').textContent=fmt(ds.total);
     if($('dashDocActive'))$('dashDocActive').textContent=fmt(ds.active);
