@@ -618,8 +618,26 @@ function renderDestanaTable(){
   tb.innerHTML=rows.map(r=>`<tr><td>${r.nama}</td><td>${r.desa.toLocaleString("id-ID")}</td><td>${r.destana.toLocaleString("id-ID")}</td><td>${fp(r.pct)}</td></tr>`).join("")
     +`<tr class="total"><td>JAWA TENGAH</td><td>${sd.toLocaleString("id-ID")}</td><td>${st.toLocaleString("id-ID")}</td><td>${fp(sd?st/sd*100:0)}</td></tr>`;
 }
+function renderDashDestana(){
+  if(!$("dashPct"))return;
+  const rows=Object.entries(pctByKab||{})
+    .filter(([k])=>k&&!/^(PROV|JAWA TENGAH|JATENG|TOTAL)/.test(k))
+    .map(([k,v])=>({nama:k,desa:v.desa||DESA_PER_KAB[k]||0,destana:v.total||0,pct:v.pct||0}));
+  if(!rows.length)return;
+  const fp=x=>x.toFixed(2).replace(".",",")+"%", fn=x=>x.toLocaleString("id-ID");
+  const sd=rows.reduce((a,r)=>a+r.desa,0), st=rows.reduce((a,r)=>a+r.destana,0), p=sd?st/sd*100:0;
+  $("dashPct").textContent=fp(p);
+  $("dashRingDestana").textContent=fn(st);
+  $("dashRingDesa").textContent=fn(sd);
+  $("dashRing").style.background=`conic-gradient(#C2410C ${p}%,#e6edf5 0)`;
+  const li=r=>`<li><span class="n">${r.nama}</span><span class="b"><i style="width:${Math.min(100,r.pct)}%"></i></span><em>${fp(r.pct)}</em></li>`;
+  const byPct=[...rows].sort((a,b)=>b.pct-a.pct);
+  $("dashTop").innerHTML=byPct.slice(0,5).map(li).join("");
+  $("dashLow").innerHTML=byPct.slice(-5).reverse().map(li).join("");
+}
 function renderDestanaMap(c){
  renderDestanaTable();
+ renderDashDestana();
  if(!$("destanaMap")||typeof L==="undefined")return;
 
  if(!map){
