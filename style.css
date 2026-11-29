@@ -679,3 +679,8 @@ body.map-expanded-open{overflow:hidden;}
 @media(max-width:650px){#detailGrid.detailgrid{grid-template-columns:1fr;padding:12px}}
 .dash-rank h4{display:inline-block;margin:0 0 8px;padding:5px 12px;border-radius:999px;color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;background:#2e9f62}
 .dash-rank > div:last-child h4{background:#d9480f}
+.dash-kpi label{font-size:12px;letter-spacing:.6px}
+@media(max-width:900px){
+  .dash-kpi label{font-size:11px}
+  .dash-kpis-doc .dash-kpi label{font-size:11px}
+}
