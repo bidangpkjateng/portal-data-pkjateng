@@ -684,3 +684,7 @@ body.map-expanded-open{overflow:hidden;}
   .dash-kpi label{font-size:11px}
   .dash-kpis-doc .dash-kpi label{font-size:11px}
 }
+.dash-rank h4{background:#2563eb}
+.dash-rank > div:last-child h4{background:#8b5cf6}
+.dash-rank .b i{background:#2563eb}
+.dash-rank ul.low .b i{background:#8b5cf6}
