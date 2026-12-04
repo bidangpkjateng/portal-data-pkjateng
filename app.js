@@ -17,6 +17,8 @@ function kabKey(v){
 }
 const EXPECTED_HEADERS=["Kab/Kota","Kecamatan","Desa/Kel","Kode Kab/Kota","Kode Kecamatan","Kode Desa/Kel","Latitude","Longitude","Bulan","Tahun","Ancaman","Sumber Dana","Keterangan","PEMBENTUKAN/PENGUATAN","Ketua Forum PRB","Nomor HP","DOKUMEN","Kelas","SKOR","PKD","Kajian Risiko Bencana + Peta","RPB","FRB","PFRB","Pembentukan Tim Relawan Desa","Sistem Peringatan Dini","Rencana Evakuasi + Peta","Rencana Kontingensi","Simulasi/Gladi Lapangan","Rencana Pemulihan"];
 let H=[],R=[],map=null,geojsonLayer=null,kabChart=null,fundChart=null,yearChart=null,globalKab="";
+const CHART_FONT='"Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+const fundHidden=new Set();
 let PCT_H=[],PCT_R=[],pctByKab={};
 let kabLabelLayer=null;
 let EWS_H=[],EWS_R=[],ewsKabFilter="",ewsCharts={},ewsCurrentPage=1,ewsSortKey=-1,ewsSortDir="asc",ewsLoaded=false,ewsLoading=false;
@@ -547,7 +549,7 @@ if($("kabChart")){
    });
  }
 
- if($("yearChart")){
+  if($("yearChart")){
    const yearly={}; const fundNames=[];
    activeRows.forEach(r=>{
      if(c.tahun<0)return;
@@ -562,11 +564,11 @@ if($("kabChart")){
    });
    const years=Object.keys(yearly).sort((a,b)=>Number(a)-Number(b));
    const palette=["#2F80ED","#F2994A","#27AE60","#EB5757","#9B51E0","#F2C94C","#56CCF2","#6FCF97","#BB6BD9","#828282"];
-   const totalLabelsPlugin={id:"yearTotals",afterDatasetsDraw(chart){const {ctx,scales}=chart;ctx.save();ctx.font="600 12px Arial";ctx.textAlign="center";ctx.textBaseline="bottom";years.forEach((year,idx)=>{const total=(yearly[year]?Object.values(yearly[year]).reduce((a,b)=>a+b,0):0);if(!total)return;const x=scales.x.getPixelForValue(idx);const y=scales.y.getPixelForValue(total)-6;ctx.fillText(total.toLocaleString("id-ID"),x,y);});ctx.restore();}};
+   const totalLabelsPlugin={id:"yearTotals",afterDatasetsDraw(chart){const {ctx,scales}=chart;ctx.save();ctx.font="700 12px "+CHART_FONT;ctx.fillStyle="#1f2d3d";ctx.textAlign="center";ctx.textBaseline="bottom";(chart.data.labels||[]).forEach((year,idx)=>{let total=0;chart.data.datasets.forEach((ds,di)=>{if(chart.isDatasetVisible(di))total+=Number(ds.data[idx])||0;});if(!total)return;ctx.fillText(total.toLocaleString("id-ID"),scales.x.getPixelForValue(idx),scales.y.getPixelForValue(total)-6);});ctx.restore();}};
    if(yearChart)yearChart.destroy();
-   yearChart=new Chart($("yearChart"),{type:"bar",data:{labels:years,datasets:fundNames.map((f,i)=>({label:f,data:years.map(y=>yearly[y]?.[f]||0),backgroundColor:palette[i%palette.length],borderWidth:0}))},plugins:[totalLabelsPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18}},plugins:{legend:{display:true,position:"bottom",labels:{font:{size:9},boxWidth:12}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+   yearChart=new Chart($("yearChart"),{type:"bar",data:{labels:years,datasets:fundNames.map((f,i)=>({label:f,data:years.map(y=>yearly[y]?.[f]||0),backgroundColor:palette[i%palette.length],borderWidth:0}))},plugins:[totalLabelsPlugin],options:{font:{family:CHART_FONT,size:11},responsive:true,maintainAspectRatio:false,interaction:{mode:"nearest",intersect:true},layout:{padding:{top:20,right:6}},plugins:{legend:{display:true,position:"bottom",onClick:()=>{},labels:{font:{size:11},boxWidth:12,padding:12}},tooltip:{mode:"nearest",intersect:true,titleFont:{size:12},bodyFont:{size:12}}},scales:{x:{stacked:true,ticks:{font:{size:11}}},y:{stacked:true,beginAtZero:true,ticks:{precision:0,font:{size:11}}}}}});
+   buildFundFilter(fundNames,palette);
  }
-}
 
 // ==========================================
 // FUNGSI CHOROPLETH MAP (PETA KEPADATAN)
@@ -585,15 +587,31 @@ if (p < 75) return '#a8d08d';       // 50-<75% hijau muda
 return '#006100';                   // 75-100% hijau tua
 }
 
-function renderYearChartInModal(){
+function buildFundFilter(names,palette){
+  const menu=$("fundDDMenu"), btn=$("fundDDBtn"); if(!menu||!btn||!yearChart)return;
+  const label=()=>{const sel=names.filter(f=>!fundHidden.has(f));btn.textContent="Sumber dana: "+(sel.length===names.length?"Semua":sel.length===0?"Tidak ada":sel.length===1?sel[0]:sel.length+" dipilih")+" ▾";};
+  const sync=()=>{
+    names.forEach((f,i)=>yearChart.setDatasetVisibility(i,!fundHidden.has(f)));
+    yearChart.update();
+    menu.querySelectorAll("input[data-i]").forEach(inp=>{inp.checked=!fundHidden.has(names[inp.dataset.i]);});
+    const all=menu.querySelector("input[data-all]"); if(all)all.checked=fundHidden.size===0;
+    label();
+  };
+  menu.innerHTML=`<label class="fd-item fd-all"><input type="checkbox" data-all> <b>Semua sumber dana</b></label>`+names.map((f,i)=>`<label class="fd-item"><input type="checkbox" data-i="${i}"><i style="background:${palette[i%palette.length]}"></i>${f}</label>`).join("");
+  menu.onchange=e=>{const t=e.target;if(t.dataset.all!==undefined){fundHidden.clear();}else if(t.dataset.i!==undefined){const f=names[t.dataset.i];t.checked?fundHidden.delete(f):fundHidden.add(f);}sync();};
+  btn.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;};
+  if(!window.__fundDDBound){window.__fundDDBound=true;document.addEventListener("click",e=>{const m=$("fundDDMenu");if(m&&!m.hidden&&!e.target.closest("#fundDD"))m.hidden=true;});}
+  sync();
+}
+ function renderYearChartInModal(){
  const modal=$("yearChartModal"), canvas=$("yearChartModalCanvas");
  if(!modal||!canvas||!yearChart)return;
  modal.classList.add("show"); modal.style.display="flex";
  setTimeout(()=>{
    if(window.yearChartModalInstance) window.yearChartModalInstance.destroy();
    const cfg=yearChart.config;
-   const totalPlugin={id:"yearTotalsModal",afterDatasetsDraw(chart){const {ctx,scales}=chart;ctx.save();ctx.font="600 12px Arial";ctx.textAlign="center";ctx.textBaseline="bottom";const years=cfg.data.labels||[];years.forEach((year,idx)=>{const total=(cfg.data.datasets||[]).reduce((sum,ds)=>sum+(Number(ds.data?.[idx])||0),0);if(!total)return;ctx.fillText(total.toLocaleString("id-ID"),scales.x.getPixelForValue(idx),scales.y.getPixelForValue(total)-7);});ctx.restore();}};
-   window.yearChartModalInstance=new Chart(canvas,{type:"bar",data:{labels:[...(cfg.data.labels||[])],datasets:(cfg.data.datasets||[]).map(ds=>({...ds,data:[...(ds.data||[])],borderWidth:0}))},plugins:[totalPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:12,left:8,bottom:8}},plugins:{legend:{display:true,position:"bottom",labels:{font:{size:11},boxWidth:14,padding:14}}},scales:{x:{stacked:true,ticks:{font:{size:11},maxRotation:45,minRotation:0}},y:{stacked:true,beginAtZero:true,ticks:{precision:0,font:{size:11}}}}}});
+   const totalPlugin={id:"yearTotalsModal",afterDatasetsDraw(chart){const {ctx,scales}=chart;ctx.save();ctx.font="700 12px "+CHART_FONT;ctx.fillStyle="#1f2d3d";ctx.textAlign="center";ctx.textBaseline="bottom";(chart.data.labels||[]).forEach((year,idx)=>{let total=0;chart.data.datasets.forEach((ds,di)=>{if(chart.isDatasetVisible(di))total+=Number(ds.data?.[idx])||0;});if(!total)return;ctx.fillText(total.toLocaleString("id-ID"),scales.x.getPixelForValue(idx),scales.y.getPixelForValue(total)-7);});ctx.restore();}};
+   window.yearChartModalInstance=new Chart(canvas,{type:"bar",data:{labels:[...(cfg.data.labels||[])],datasets:(cfg.data.datasets||[]).map((ds,i)=>({...ds,hidden:!yearChart.isDatasetVisible(i),data:[...(ds.data||[])],borderWidth:0}))},plugins:[totalPlugin],options:{font:{family:CHART_FONT},responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:12,left:8,bottom:8}},plugins:{legend:{display:true,position:"bottom",labels:{font:{size:11},boxWidth:14,padding:14}}},scales:{x:{stacked:true,ticks:{font:{size:11},maxRotation:45,minRotation:0}},y:{stacked:true,beginAtZero:true,ticks:{precision:0,font:{size:11}}}}}});
  },40);
 }
 function closeYearChartModal(){const m=$("yearChartModal");if(m){m.classList.remove("show");m.style.display="none";}if(window.yearChartModalInstance){window.yearChartModalInstance.destroy();window.yearChartModalInstance=null;}}
