@@ -2055,6 +2055,14 @@ document.addEventListener("keydown",e=>{
 });
 
 if($("menuBtn")) $("menuBtn").onclick=()=>$("sidebar")?.classList.toggle("open");
+if($("menuFab")) $("menuFab").onclick=()=>$("sidebar")?.classList.toggle("open");
+(function(){
+  const fab=$("menuFab"); if(!fab)return;
+  const upd=()=>fab.classList.toggle("show",window.scrollY>140);
+  window.addEventListener("scroll",upd,{passive:true});
+  window.addEventListener("resize",upd);
+  upd();
+})();
 if($("search")) $("search").oninput=()=>{ currentPage=1; table(cols()); };
 if($("refresh")) $("refresh").onclick=load;
 if($("lidiYearExpand")) $("lidiYearExpand").onclick=openLidiYearModal;
