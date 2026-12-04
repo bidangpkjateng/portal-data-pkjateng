@@ -705,3 +705,14 @@ body.map-expanded-open{overflow:hidden;}
   body:has(.sidebar.open) #menuFab::after{content:"✕";font-size:20px;line-height:1}
 }
 .leaflet-container{isolation:isolate;z-index:0}
+.year-actions{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
+.fund-dd{position:relative}
+.fund-dd-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:230px;background:#fff;border:1px solid #d6dfeb;border-radius:12px;box-shadow:0 12px 30px rgba(7,26,42,.18);padding:8px}
+.fund-dd-menu[hidden]{display:none}
+.fd-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12px;color:#243447;cursor:pointer}
+.fd-item:hover{background:#f1f5f9}
+.fd-item i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.fd-all{border-bottom:1px solid #e3eaf2;margin-bottom:4px;border-radius:8px 8px 0 0}
+.year-chart-box{position:relative;height:340px}
+.chartpanel .year-chart-box canvas#yearChart{height:100%!important;width:100%!important;max-height:none!important}
+@media(max-width:650px){.year-actions{justify-content:flex-start}.fund-dd-menu{right:auto;left:0}}
