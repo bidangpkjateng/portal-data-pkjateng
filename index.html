@@ -150,7 +150,7 @@
 </section>
 
 <section id="destana" class="page">
-  <div class="intro module-head"><div><p>Data DESTANA langsung dari Google Sheets.</p></div><button class="secondary" id="refresh">↻ Muat ulang</button></div>
+  <div class="intro module-head"><div><p>Data Destana langsung dari Google Sheets.</p></div><button class="secondary" id="refresh">↻ Muat ulang</button></div>
 
   <div class="global-filter">
     <div><div class="eyebrow">FILTER DASHBOARD DESTANA</div><b>Wilayah Kabupaten/Kota</b><small>Pilih kabupaten untuk menyesuaikan indikator utama.</small></div>
@@ -166,7 +166,7 @@
 
   <div class="cols charts2">
     <div class="panel chartpanel"><h3>Sumber Pendanaan Destana</h3><p>Komposisi sumber pendanaan pada database</p><canvas id="fundChart"></canvas></div>
-    <div class="panel chartpanel destana-year-panel"><div class="charthead"><div><h3>Pembentukan DESTANA per Tahun</h3><p>Jumlah DESTANA dengan status <b>Pembentukan</b> berdasarkan tahun, dibedakan menurut sumber dana</p></div><div class="year-actions"><div class="fund-dd" id="fundDD"><button class="chartlink" type="button" id="fundDDBtn">Sumber dana: Semua ▾</button><div class="fund-dd-menu" id="fundDDMenu" hidden></div></div><button class="chartlink" type="button" id="yearChartExpand">⛶ Perbesar</button></div></div><div class="year-chart-box"><canvas id="yearChart"></canvas></div></div>
+    <div class="panel chartpanel destana-year-panel"><div class="charthead"><div><h3>Pembentukan Destana per Tahun</h3><p>Jumlah Destana dengan status <b>Pembentukan</b> berdasarkan tahun, dibedakan menurut sumber dana</p></div><div class="year-actions"><div class="fund-dd" id="fundDD"><button class="chartlink" type="button" id="fundDDBtn">Sumber dana: Semua ▾</button><div class="fund-dd-menu" id="fundDDMenu" hidden></div></div><button class="chartlink" type="button" id="yearChartExpand">⛶ Perbesar</button></div></div><div class="year-chart-box"><canvas id="yearChart"></canvas></div></div>
   </div>
 
   <!-- SEBARAN DESTANA + PETA DESTANA -->
@@ -174,7 +174,7 @@
   <div class="panel destana-capaian-panel"><div class="charthead"><div><h3>Capaian Destana per Kabupaten/Kota</h3><p>Jumlah desa, Destana, dan persentase capaian</p></div></div><div class="destana-capaian-wrap"><table id="destanaCapaianTable"><thead><tr><th data-sort="nama" data-label="Kab/Kota">Kab/Kota</th><th data-sort="desa" data-label="Jumlah Desa">Jumlah Desa</th><th data-sort="destana" data-label="Destana">Destana</th><th data-sort="pct" data-label="Persentase">Persentase</th></tr></thead><tbody></tbody></table></div></div>
     <div class="panel destana-map-panel" id="destanaMapPanel"><div class="maphead"><div><h3>Peta Capaian Destana</h3><p></p></div><div class="map-actions"><span id="coordInfo" class="mapinfo">—</span><button type="button" class="map-expand-btn" id="destanaMapExpand">⛶ Perbesar Peta</button></div></div><div id="destanaMap"></div><div id="destanaMapLegend" class="destana-map-legend" aria-label="Keterangan warna peta DESTANA"></div></div>
   </div> 
-    <div class="panel chartpanel destana-kab-full"><div class="charthead"><div><h3>Sebaran Destana per Kabupaten/Kota</h3><p>Jumlah DESTANA dengan status Pembentukan</p></div><div style="display:flex;gap:8px;align-items:center"><select id="kabSortSelect" class="map-doc-filter"><option value="count">Urutkan: Jumlah Terbanyak</option><option value="alpha">Urutkan: Abjad (A - Z)</option></select><button class="chartlink" type="button" data-chart-all>Lihat semua</button></div></div><canvas id="kabChart"></canvas></div>
+    <div class="panel chartpanel destana-kab-full"><div class="charthead"><div><h3>Sebaran Destana per Kabupaten/Kota</h3><p>Jumlah Destana dengan status Pembentukan</p></div><div style="display:flex;gap:8px;align-items:center"><select id="kabSortSelect" class="map-doc-filter"><option value="count">Urutkan: Jumlah Terbanyak</option><option value="alpha">Urutkan: Abjad (A - Z)</option></select><button class="chartlink" type="button" data-chart-all>Lihat semua</button></div></div><canvas id="kabChart"></canvas></div>
  
   <!-- PANEL DATA TABEL PALING BAWAH -->
   <div class="panel tablepanel">
