@@ -569,6 +569,7 @@ if($("kabChart")){
    yearChart=new Chart($("yearChart"),{type:"bar",data:{labels:years,datasets:fundNames.map((f,i)=>({label:f,data:years.map(y=>yearly[y]?.[f]||0),backgroundColor:palette[i%palette.length],borderWidth:0}))},plugins:[totalLabelsPlugin],options:{font:{family:CHART_FONT,size:11},responsive:true,maintainAspectRatio:false,interaction:{mode:"nearest",intersect:true},layout:{padding:{top:20,right:6}},plugins:{legend:{display:true,position:"bottom",onClick:()=>{},labels:{font:{size:11},boxWidth:12,padding:12}},tooltip:{mode:"nearest",intersect:true,titleFont:{size:12},bodyFont:{size:12}}},scales:{x:{stacked:true,ticks:{font:{size:11}}},y:{stacked:true,beginAtZero:true,ticks:{precision:0,font:{size:11}}}}}});
    buildFundFilter(fundNames,palette);
  }
+}
 
 // ==========================================
 // FUNGSI CHOROPLETH MAP (PETA KEPADATAN)
