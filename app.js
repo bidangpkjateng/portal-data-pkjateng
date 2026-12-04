@@ -598,8 +598,9 @@ function buildFundFilter(names,palette){
     const all=menu.querySelector("input[data-all]"); if(all)all.checked=fundHidden.size===0;
     label();
   };
-  menu.innerHTML=`<label class="fd-item fd-all"><input type="checkbox" data-all> <b>Semua sumber dana</b></label>`+names.map((f,i)=>`<label class="fd-item"><input type="checkbox" data-i="${i}"><i style="background:${palette[i%palette.length]}"></i>${f}</label>`).join("");
+  menu.innerHTML=`<label class="fd-item fd-all"><input type="checkbox" data-all> <b>Semua sumber dana</b></label><button type="button" class="fd-clear" data-clear>Hapus semua</button>`+names.map((f,i)=>`<label class="fd-item"><input type="checkbox" data-i="${i}"><i style="background:${palette[i%palette.length]}"></i>${f}</label>`).join("");
   menu.onchange=e=>{const t=e.target;if(t.dataset.all!==undefined){fundHidden.clear();}else if(t.dataset.i!==undefined){const f=names[t.dataset.i];t.checked?fundHidden.delete(f):fundHidden.add(f);}sync();};
+  menu.onclick=e=>{if(e.target.closest("[data-clear]")){names.forEach(f=>fundHidden.add(f));sync();}};
   btn.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden;};
   if(!window.__fundDDBound){window.__fundDDBound=true;document.addEventListener("click",e=>{const m=$("fundDDMenu");if(m&&!m.hidden&&!e.target.closest("#fundDD"))m.hidden=true;});}
   sync();
