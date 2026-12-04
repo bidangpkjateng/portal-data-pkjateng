@@ -716,3 +716,5 @@ body.map-expanded-open{overflow:hidden;}
 .year-chart-box{position:relative;height:340px}
 .chartpanel .year-chart-box canvas#yearChart{height:100%!important;width:100%!important;max-height:none!important}
 @media(max-width:650px){.year-actions{justify-content:flex-start}.fund-dd-menu{right:auto;left:0}}
+.fd-clear{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;color:#c62828;cursor:pointer}
+.fd-clear:hover{background:#fdeceb}
