@@ -688,24 +688,19 @@ body.map-expanded-open{overflow:hidden;}
 .dash-rank > div:last-child h4{background:#c026d3}
 .dash-rank .b i{background:#2563eb}
 .dash-rank ul.low .b i{background:#c026d3}
+#menuFab{display:none}
 @media(max-width:650px){
-  #menuBtn.menubtn{
-    position:fixed;
-    left:16px;
-    bottom:calc(18px + env(safe-area-inset-bottom,0px));
-    z-index:90;
-    width:52px;height:52px;
-    padding:0;
-    display:flex!important;align-items:center;justify-content:center;
-    border-radius:50%;
-    background:#0d3b66!important;
-    color:#fff!important;
-    font-size:24px;line-height:1;
+  #menuFab{
+    position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));
+    z-index:90;width:52px;height:52px;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:50%;border:2px solid rgba(255,255,255,.85);
+    background:#0d3b66;color:#fff;font-size:24px;line-height:1;
     box-shadow:0 6px 18px rgba(7,26,42,.35);
-    border:2px solid rgba(255,255,255,.85);
-    transition:left .2s;
+    opacity:0;pointer-events:none;transform:translateY(10px);
+    transition:opacity .2s,left .2s,transform .2s;
   }
-  /* saat sidebar terbuka: bergeser ke tepi sidebar dan berubah jadi ✕ */
-  body:has(.sidebar.open) #menuBtn.menubtn{left:258px;font-size:0}
-  body:has(.sidebar.open) #menuBtn.menubtn::after{content:"✕";font-size:20px;line-height:1}
+  #menuFab.show,body:has(.sidebar.open) #menuFab{opacity:1;pointer-events:auto;transform:none}
+  body:has(.sidebar.open) #menuFab{left:258px;font-size:0}
+  body:has(.sidebar.open) #menuFab::after{content:"✕";font-size:20px;line-height:1}
 }
