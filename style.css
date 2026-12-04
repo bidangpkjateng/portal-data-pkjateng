@@ -704,3 +704,4 @@ body.map-expanded-open{overflow:hidden;}
   body:has(.sidebar.open) #menuFab{left:258px;font-size:0}
   body:has(.sidebar.open) #menuFab::after{content:"✕";font-size:20px;line-height:1}
 }
+.leaflet-container{isolation:isolate;z-index:0}
