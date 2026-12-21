@@ -107,6 +107,29 @@ function parseSheetData(data, detector, label){
 const PROXY_DEPLOYMENT_ID = "AKfycbxPVgQJC4_B2HfDpG1GabxeBr1sOJVJHuxEfMy7DaW42PQkIMOWI90SI_XZQVFXxcQyHA";
 const PROXY_BASE_URL = `https://script.google.com/macros/s/${PROXY_DEPLOYMENT_ID}/exec`;
 
+// Lazy-load GeoJSON Jawa Tengah (sekali saja saat peta pertama kali dibuka)
+let _jatengGeoPromise = null;
+function loadJatengGeojson() {
+    if (window.JATENG_KAB_GEOJSON) return Promise.resolve(window.JATENG_KAB_GEOJSON);
+    if (_jatengGeoPromise) return _jatengGeoPromise;
+    if (window.location.protocol === "file:") {
+        _jatengGeoPromise = new Promise((resolve, reject) => {
+            const sc = document.createElement("script");
+            sc.src = "geojson-inline.js";
+            sc.onload = () => window.JATENG_KAB_GEOJSON
+                ? resolve(window.JATENG_KAB_GEOJSON)
+                : reject(new Error("geojson-inline.js tidak memuat data"));
+            sc.onerror = () => reject(new Error("Gagal memuat geojson-inline.js"));
+            document.head.appendChild(sc);
+        });
+    } else {
+        _jatengGeoPromise = fetch("jateng-kab.geojson")
+            .then(r => { if (!r.ok) throw new Error("GeoJSON tidak ditemukan"); return r.json(); })
+            .then(geo => { window.JATENG_KAB_GEOJSON = geo; return geo; });
+    }
+    return _jatengGeoPromise.catch(err => { _jatengGeoPromise = null; throw err; });
+}
+
 function loadGoogleSheetJsonp(id, sheet, onSuccess, onError, noCache) {
     const proxyUrl = `${PROXY_BASE_URL}?id=${id}&sheet=${encodeURIComponent(sheet)}${noCache ? "&nocache=1" : ""}`;
     
@@ -681,9 +704,7 @@ function renderDestanaMap(c){
    });
  }
 
- const geojsonPromise = window.JATENG_KAB_GEOJSON
-   ? Promise.resolve(window.JATENG_KAB_GEOJSON)
-   : fetch('jateng-kab.geojson').then(response => { if(!response.ok) throw new Error("GeoJSON tidak ditemukan"); return response.json(); });
+ const geojsonPromise = loadJatengGeojson();
 
  // GeoJSON lokal versi sebelumnya memiliki feature Kota Magelang, tetapi geometry-nya
  // NULL. Ambil batas Kota Magelang dari layanan administrasi BIG hanya sebagai
@@ -2295,7 +2316,7 @@ initDestanaMapExpand();
         else dokStatusMap.setView([-7.2,110.2],7);
         setTimeout(()=>dokStatusMap.invalidateSize(),100);
       });
-      if(dokStatusGeo)finish(dokStatusGeo);else fetch('jateng-kab.geojson').then(r=>r.json()).then(finish).catch(()=>{});
+      if(dokStatusGeo)finish(dokStatusGeo);else loadJatengGeojson().then(finish).catch(()=>{});
     }else{setTimeout(()=>dokStatusMap.invalidateSize(),100);updateDokStatusMap();}
   }
   window.initDokStatusMap=initDokStatusMap;window.updateDokStatusMap=updateDokStatusMap;
