@@ -107,8 +107,8 @@ function parseSheetData(data, detector, label){
 const PROXY_DEPLOYMENT_ID = "AKfycbxPVgQJC4_B2HfDpG1GabxeBr1sOJVJHuxEfMy7DaW42PQkIMOWI90SI_XZQVFXxcQyHA";
 const PROXY_BASE_URL = `https://script.google.com/macros/s/${PROXY_DEPLOYMENT_ID}/exec`;
 
-function loadGoogleSheetJsonp(id, sheet, onSuccess, onError) {
-    const proxyUrl = `${PROXY_BASE_URL}?id=${id}&sheet=${encodeURIComponent(sheet)}`;
+function loadGoogleSheetJsonp(id, sheet, onSuccess, onError, noCache) {
+    const proxyUrl = `${PROXY_BASE_URL}?id=${id}&sheet=${encodeURIComponent(sheet)}${noCache ? "&nocache=1" : ""}`;
     
     console.log(`📥 Memuat data dari proxy: ${sheet}`);
     
@@ -212,7 +212,8 @@ function buildPctFallbackFromDestana(){
         });
     }
 }
-function load(){
+function load(noCache=false){
+  const bypass=noCache===true;
   if($("connection")){ $("connection").className="connection"; $("connection").textContent="● Menghubungkan data..."; }
   loadGoogleSheetJsonp(CFG.id,CFG.sheet,(data)=>{
     const parsed=parseSheetData(data,(row)=>row.includes("kab/kota")&&row.includes("kecamatan")&&row.includes("desa/kel"),"DESTANA");
@@ -226,7 +227,7 @@ function load(){
     buildPctFallbackFromDestana();
     render();
     try{if($("dashboard")?.classList.contains("active")){renderDashboard();}}catch(_){}
-    // Muat sheet PRESENTASE DESTANA sebagai sumber resmi cakupan peta.
+        // Muat data resmi dari sheet tanpa terpengaruh filter.
     loadGoogleSheetJsonp(PCT_CFG.id,PCT_CFG.sheet,(pctData)=>{
       try{
         const parsedPct=parseSheetData(pctData,(row)=>row.includes("kab/kota")&&row.includes("presentase"),"PRESENTASE DESTANA");
@@ -302,12 +303,12 @@ function load(){
       console.warn("Sheet PRESENTASE DESTANA tidak dapat dibaca:",err);
       buildPctFallbackFromDestana();
       renderDestanaMap(cols());
-    });
+    },bypass);
   },(e)=>{
     console.error("Google Sheets DESTANA error:",e);
     if($("connection")){ $("connection").className="connection bad"; $("connection").textContent="● Gagal membaca data"; }
     toast("Data DESTANA gagal diproses: "+e.message);
-  });
+  },bypass);
 }
 
 function render(){
@@ -1047,7 +1048,7 @@ function loadEWS(force=false){
    ewsLoaded=true;ewsLoading=false;ewsSetStatus(true,"Data Google Sheets EWS terhubung");
    initEWSFilter();initEWSTableFilters();renderEWS();
    try{if($("dashboard")?.classList.contains("active")) renderDashboard();}catch(_){}
- },(e)=>{ewsLoading=false;ewsSetStatus(false,"Gagal membaca data EWS");toast("Data EWS gagal diproses: "+e.message);});
+ },(e)=>{ewsLoading=false;ewsSetStatus(false,"Gagal membaca data EWS");toast("Data EWS gagal diproses: "+e.message);},force===true);
 }
 function initEWSFilter(){
  const g=$("ewsGlobalKab");if(!g)return;const c=ewsCols();
@@ -2022,7 +2023,7 @@ if($('dokPrevBtn')) $('dokPrevBtn').onclick=()=>changeDokPage(-1);
 if($('dokNextBtn')) $('dokNextBtn').onclick=()=>changeDokPage(1);
 
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>go(b.dataset.jump));
-if($("dashboardRefresh")) $("dashboardRefresh").onclick=()=>{dashboardBooted=false;bootDashboard();setTimeout(()=>renderDashboard(),700);};
+if($("dashboardRefresh")) $("dashboardRefresh").onclick=()=>{dashboardBooted=false;load(true);loadEWS(true);bootDashboard();setTimeout(()=>renderDashboard(),700);};
 document.querySelectorAll("[data-chart-all]").forEach(b=>b.onclick=showKabChartAll);
 if($("ewsRefresh"))$("ewsRefresh").onclick=()=>loadEWS(true);
 if($("ewsKabChartAllBtn"))$("ewsKabChartAllBtn").onclick=showEWSKabChartAll;
@@ -2086,7 +2087,7 @@ if($("menuFab")) $("menuFab").onclick=()=>$("sidebar")?.classList.toggle("open")
   upd();
 })();
 if($("search")) $("search").oninput=()=>{ currentPage=1; table(cols()); };
-if($("refresh")) $("refresh").onclick=load;
+if($("refresh")) $("refresh").onclick=()=>load(true);
 if($("lidiYearExpand")) $("lidiYearExpand").onclick=openLidiYearModal;
 if($("closeLidiYear")) $("closeLidiYear").onclick=closeLidiYearModal;
 if($("lidiYearModal")) $("lidiYearModal").onclick=e=>{if(e.target.id==="lidiYearModal")closeLidiYearModal();};
