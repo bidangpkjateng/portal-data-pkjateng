@@ -4,6 +4,12 @@
  * It reads getDataRange(), so a Basic Filter/Filter View in the sheet does
  * not remove rows from the data returned to the website.
  */
+const ALLOWED_SHEETS_ = {
+  '1clhhPSSb9z-tgGbpSNjk_fwWZjr02moi2qJneyWkzzQ': ['INPUT DATA', 'PRESENTASE DESTANA'],
+  '1Sl4AsiUlha_bI9yoQFl4yweimjvLxH2lXFoVtra2l4M': ['INPUT DATA EWS'],
+  '1nnO7OKeJUPxfuZZ3dUNaoT6uilUW1-t4ZueCcCotahw': ['INPUT DATA'],
+  '181d5X1Nf5riLo3YcOD7odwniF761vBONOirTsoCq2dQ': ['INPUT DATA', 'GABUNG DATA']
+};
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
@@ -13,6 +19,12 @@ function doGet(e) {
     const id = String(p.id || '').trim();
     const sheetName = String(p.sheet || '').trim();
     if (!id || !sheetName) return json_({ok:false,error:'Missing id or sheet'});
+
+    // Whitelist: hanya izinkan 4 spreadsheet resmi portal & sheet yang diizinkan.
+    const allowedSheets = ALLOWED_SHEETS_[id];
+    if (!allowedSheets || allowedSheets.indexOf(sheetName) < 0) {
+      return json_({ok:false,error:'Akses spreadsheet/sheet tidak diizinkan'});
+    }
 
     const ss = SpreadsheetApp.openById(id);
     const sh = ss.getSheetByName(sheetName);
