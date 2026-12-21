@@ -104,9 +104,11 @@ function parseSheetData(data, detector, label){
 // ==========================================
 // FUNGSI LOAD DATA - VERSI PROXY (BEBAS FILTER)
 // ==========================================
+const PROXY_DEPLOYMENT_ID = "AKfycbxPVgQJC4_B2HfDpG1GabxeBr1sOJVJHuxEfMy7DaW42PQkIMOWI90SI_XZQVFXxcQyHA";
+const PROXY_BASE_URL = `https://script.google.com/macros/s/${PROXY_DEPLOYMENT_ID}/exec`;
+
 function loadGoogleSheetJsonp(id, sheet, onSuccess, onError) {
-    const DEPLOYMENT_ID = "AKfycby526vi4tlZgPH9TwyHSRc7hCFystJSTtrl-zqS8Hz2Fe4reyPaeLNc3XGNhqYkLO9Q8A";
-    const proxyUrl = `https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec?id=${id}&sheet=${encodeURIComponent(sheet)}`;
+    const proxyUrl = `${PROXY_BASE_URL}?id=${id}&sheet=${encodeURIComponent(sheet)}`;
     
     console.log(`📥 Memuat data dari proxy: ${sheet}`);
     
@@ -2335,4 +2337,67 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
   document.addEventListener('change',e=>{if(e.target?.id==='dokRenkonDetailSort'){dokRenkonDetailSort=e.target.value||'count';showDokRenkonDetail();}});
   document.addEventListener('click',e=>{if(e.target.closest?.('#dokPlanningDetailBtn'))showDokPlanningDetail();if(e.target.closest?.('#closeDokPlanningDetail'))closeDokPlanningDetail();});
   window.addEventListener('resize',()=>{try{dokStatusMap?.invalidateSize();}catch(_){}});
+})();
+
+// ==========================================
+// STATISTIK KUNJUNGAN (SIDEBAR)
+// ==========================================
+(function initTrafficCounter() {
+  const SESSION_KEY = 'pk_visit_session';
+  const VISITOR_KEY = 'pk_visitor_seen';
+  let requested = false;
+
+  function renderTraffic(data) {
+    const totalEl = $('trafficTotal');
+    const todayEl = $('trafficToday');
+    const uniqueEl = $('trafficUnique');
+    if (totalEl) totalEl.textContent = fmt(data.total);
+    if (todayEl) todayEl.textContent = fmt(data.today);
+    if (uniqueEl) uniqueEl.textContent = fmt(data.unique);
+  }
+
+  function safeGet(storage, key) {
+    try { return storage.getItem(key); } catch (_) { return null; }
+  }
+
+  function safeSet(storage, key, val) {
+    try { storage.setItem(key, val); } catch (_) {}
+  }
+
+  function loadTraffic() {
+    if (requested) return;
+    requested = true;
+
+    if (!$('trafficBox') || typeof PROXY_BASE_URL === 'undefined') return;
+
+    const hit = safeGet(sessionStorage, SESSION_KEY) ? '0' : '1';
+    const isUnique = safeGet(localStorage, VISITOR_KEY) ? '0' : '1';
+    const url = `${PROXY_BASE_URL}?action=visit&hit=${hit}&unique=${isUnique}`;
+
+    fetch(url, { cache: 'no-store', redirect: 'follow' })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) throw new Error('Respons bukan JSON');
+        return res.json();
+      })
+      .then(data => {
+        if (!data || !data.ok || typeof data.total !== 'number') {
+          console.warn('⚠️ Statistik kunjungan belum aktif (pastikan Code.gs sudah di-deploy ulang):', data);
+          return;
+        }
+        renderTraffic(data);
+        if (hit === '1' && data.saved) safeSet(sessionStorage, SESSION_KEY, '1');
+        if (isUnique === '1' && data.saved) safeSet(localStorage, VISITOR_KEY, '1');
+      })
+      .catch(err => {
+        console.warn('⚠️ Gagal memuat statistik kunjungan:', err && err.message || err);
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadTraffic);
+  } else {
+    loadTraffic();
+  }
 })();

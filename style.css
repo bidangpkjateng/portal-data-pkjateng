@@ -718,3 +718,15 @@ body.map-expanded-open{overflow:hidden;}
 @media(max-width:650px){.year-actions{justify-content:flex-start}.fund-dd-menu{right:auto;left:0}}
 .fd-clear{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:700;color:#c62828;cursor:pointer}
 .fd-clear:hover{background:#fdeceb}
+
+/* Statistik Kunjungan di Sidebar */
+.sidebar{display:flex;flex-direction:column;overflow-y:auto}
+.sidefoot{position:static;margin-top:auto;padding:16px 4px 0;font-size:10px;color:#8fb1ca}
+.traffic-box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:10px 10px 9px;margin-bottom:10px}
+.traffic-title{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.35px;color:#dceaf5;margin-bottom:8px;text-transform:uppercase}
+.traffic-title svg{width:14px;height:14px;flex:0 0 14px;stroke:#7cc4fa;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.traffic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.traffic-item{background:rgba(7,26,42,.26);border-radius:7px;padding:6px 4px;text-align:center;min-width:0}
+.traffic-item strong{display:block;font-size:13px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.traffic-item span{display:block;margin-top:2px;font-size:9px;color:#9fc0db;white-space:nowrap}
+.sidefoot-meta{text-align:center;font-size:10px;color:#8fb1ca;line-height:1.4}

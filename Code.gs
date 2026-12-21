@@ -7,6 +7,9 @@
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
+    const action = String(p.action || '').trim().toLowerCase();
+    if (action === 'visit') return handleVisit_(p);
+
     const id = String(p.id || '').trim();
     const sheetName = String(p.sheet || '').trim();
     if (!id || !sheetName) return json_({ok:false,error:'Missing id or sheet'});
@@ -22,6 +25,69 @@ function doGet(e) {
     return json_({ok:true, spreadsheetId:id, sheet:sheetName, headers:headers, rows:rows});
   } catch (err) {
     return json_({ok:false,error:String(err && err.message || err)});
+  }
+}
+
+function handleVisit_(p) {
+  const lock = LockService.getScriptLock();
+  let locked = false;
+  try {
+    locked = lock.tryLock(5000);
+    const props = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+    const stats = { total: 0, unique: 0, today: 0, date: today };
+    const raw = props.getProperty('TRAFFIC_STATS');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          stats.total = Number(parsed.total) || 0;
+          stats.unique = Number(parsed.unique) || 0;
+          stats.today = Number(parsed.today) || 0;
+          stats.date = String(parsed.date || today);
+        }
+      } catch (_) {}
+    }
+
+    let changed = false;
+    if (stats.date !== today) {
+      stats.date = today;
+      stats.today = 0;
+      changed = true;
+    }
+
+    const hit = String(p.hit || '0') === '1';
+    const isUnique = String(p.unique || '0') === '1';
+
+    if (hit) {
+      stats.total += 1;
+      stats.today += 1;
+      changed = true;
+    }
+    if (isUnique) {
+      stats.unique += 1;
+      changed = true;
+    }
+
+    const saved = Boolean(changed && locked);
+    if (saved) {
+      props.setProperty('TRAFFIC_STATS', JSON.stringify(stats));
+    }
+
+    return json_({
+      ok: true,
+      saved: saved,
+      total: stats.total,
+      today: stats.today,
+      unique: stats.unique,
+      date: stats.date
+    });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  } finally {
+    if (locked) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
 }
 
