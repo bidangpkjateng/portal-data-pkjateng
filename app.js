@@ -1951,16 +1951,119 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     if(!Array.isArray(EWS_R)||!EWS_R.length)return [];
     try{const c=ewsCols(),m={};EWS_R.forEach(r=>{const k=String(r[c.jenis]??'').trim();if(k)m[k]=(m[k]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8);}catch(_){return [];}
   }
+  // === CACHE RINGKASAN LOKAL (INSTANT LOAD + SHIMMER) ===
+  const DASH_SNAP_KEY = 'pk_dash_snapshot_v1';
+  const DASH_SNAP_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 hari
+  let dashSnapshot = null;
+
+  function loadDashSnapshot(){
+    try {
+      const raw = localStorage.getItem(DASH_SNAP_KEY);
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      if (!snap || typeof snap !== 'object') return null;
+      if (snap.ts && Date.now() - snap.ts > DASH_SNAP_MAX_AGE) return null;
+      return snap;
+    } catch (_) { return null; }
+  }
+
+  function saveDashSnapshot(patch){
+    try {
+      const base = dashSnapshot || {};
+      const next = Object.assign({}, base, patch, { ts: Date.now() });
+      dashSnapshot = next;
+      localStorage.setItem(DASH_SNAP_KEY, JSON.stringify(next));
+    } catch (_) {}
+  }
+
+  function setSkel(id, loading){
+    const el = $(id);
+    if (!el) return;
+    el.classList.toggle('is-loading', Boolean(loading));
+  }
+
+  function setDashSyncStatus(syncing, text){
+    const st = document.querySelector('#dashboard .dash-status');
+    if (!st) return;
+    st.classList.toggle('is-syncing', Boolean(syncing));
+    const label = text || (syncing ? 'Menyinkronkan data...' : 'Ringkasan Jawa Tengah');
+    st.innerHTML = `<span class="status-dot"></span> ${label}`;
+  }
+
+  function renderRankSkeleton(elId){
+    const el = $(elId);
+    if (!el || el.children.length > 0) return;
+    el.innerHTML = Array.from({length:5}, () => `<li><span class="rank-skel" style="grid-column:1/-1"></span></li>`).join('');
+  }
+
+  dashSnapshot = loadDashSnapshot();
+
+  // Terapkan snapshot pctByKab bila belum ada data live (agar ring/peta dashboard langsung terisi)
+  if (dashSnapshot && dashSnapshot.pctByKab && Object.keys(dashSnapshot.pctByKab).length && !Object.keys(pctByKab || {}).length) {
+    pctByKab = dashSnapshot.pctByKab;
+  }
+
   function renderDashboard(){
-    const dest= dashCountDestana();
+    const hasLiveDestana = Array.isArray(R) && R.length > 0;
+    const hasLiveEws = Array.isArray(EWS_R) && EWS_R.length > 0;
+    const hasLivePct = Object.keys(pctByKab || {}).length > 0 && hasLiveDestana;
+    const snap = dashSnapshot || {};
+
+    const destLive = hasLiveDestana ? dashCountDestana() : 0;
+    const destDisplay = hasLiveDestana ? destLive : (Number(snap.destanaCount) || 0);
+    const destLoading = !hasLiveDestana && !snap.destanaCount;
+
+    const ewsLive = hasLiveEws ? EWS_R.length : 0;
+    const ewsDisplay = hasLiveEws ? ewsLive : (Number(snap.ewsCount) || 0);
+    const ewsLoading = !hasLiveEws && !snap.ewsCount;
+
+    if (hasLiveDestana || hasLiveEws) {
+      const patch = {};
+      if (hasLiveDestana && destLive > 0) patch.destanaCount = destLive;
+      if (hasLiveEws && ewsLive > 0) patch.ewsCount = ewsLive;
+      if (hasLiveEws) patch.ewsTypes = dashEwsTypes();
+      if (hasLivePct) patch.pctByKab = pctByKab;
+      if (Object.keys(patch).length) saveDashSnapshot(patch);
+    }
+
     const lidiCount=Array.isArray(LIDI_DATA)?LIDI_DATA.filter(r=>String(r.kab||'').trim()).length:0;
-    const ewsCount=Array.isArray(EWS_R)?EWS_R.length:0;
     const ds=dashDocSummary();
-    if($('dashDestana'))$('dashDestana').textContent=fmt(dest);
+
+    if($('dashDestana')){
+      setSkel('dashDestana', destLoading);
+      $('dashDestana').textContent = destLoading ? '—' : fmt(destDisplay);
+    }
     if($('dashLidi'))$('dashLidi').textContent=fmt(lidiCount);
-    if($('dashEws'))$('dashEws').textContent=ewsCount?fmt(ewsCount):'—';
-    if($('dashEwsPanelTotal'))$('dashEwsPanelTotal').textContent=ewsCount?fmt(ewsCount):'—';
+    if($('dashEws')){
+      setSkel('dashEws', ewsLoading);
+      $('dashEws').textContent = ewsLoading ? '—' : fmt(ewsDisplay);
+    }
+    if($('dashEwsPanelTotal')){
+      setSkel('dashEwsPanelTotal', ewsLoading);
+      $('dashEwsPanelTotal').textContent = ewsLoading ? '—' : fmt(ewsDisplay);
+    }
     if($('dashLidiPanelTotal'))$('dashLidiPanelTotal').textContent=fmt(lidiCount);
+
+    // Status sinkronisasi ringkas (tidak memblokir layar)
+    const connLoading = Boolean($('connection')?.textContent?.includes('Menghubungkan'));
+    const stillSyncing = !hasLiveDestana || (!hasLiveEws && !ewsLoaded) || ewsLoading || connLoading;
+    if (stillSyncing) {
+      setDashSyncStatus(true, (snap.destanaCount || snap.ewsCount || hasLiveDestana) ? 'Menyinkronkan data...' : 'Memuat data...');
+    } else {
+      setDashSyncStatus(false, 'Ringkasan Jawa Tengah');
+    }
+
+    // Skeleton untuk ring & mini-cards Destana jika belum punya data live maupun snapshot
+    const pctRowsExist = Object.keys(pctByKab || {}).some(k => k && !/^(PROV|JAWA TENGAH|JATENG|TOTAL)/.test(k));
+    if (!pctRowsExist) {
+      ['dashPct','dashRingDestana','dashRingDesa','dashMiniHi','dashMiniMid','dashMiniOr','dashMiniRed'].forEach(id => setSkel(id, true));
+      renderRankSkeleton('dashTop');
+      renderRankSkeleton('dashLow');
+    } else {
+      ['dashPct','dashRingDestana','dashRingDesa','dashMiniHi','dashMiniMid','dashMiniOr','dashMiniRed'].forEach(id => setSkel(id, false));
+      renderDashDestana();
+    }
+
     if($('dashDok'))$('dashDok').textContent=fmt(ds.total);
     if($('dashDocTotal'))$('dashDocTotal').textContent=fmt(ds.total);
     if($('dashDocActive'))$('dashDocActive').textContent=fmt(ds.active);
@@ -2019,7 +2122,12 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     if(lctx){destroyDashChart('lidi');const pairs=dashLidiByYear();dashboardCharts.lidi=new Chart(lctx,{type:'line',data:{labels:pairs.map(x=>x[0]),datasets:[{data:pairs.map(x=>x[1]),borderColor:'#2F80ED',backgroundColor:'#2F80ED',pointRadius:3,pointHoverRadius:5,tension:.25,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} unit LIDI`}}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{font:{size:9}}}}}});}
     // EWS type chart
     const ectx=$('dashEwsChart');
-    if(ectx){destroyDashChart('ews');const pairs=dashEwsTypes();dashboardCharts.ews=new Chart(ectx,{type:'doughnut',data:{labels:pairs.length?pairs.map(x=>x[0]):['Belum dimuat'],datasets:[{data:pairs.length?pairs.map(x=>x[1]):[1],backgroundColor:['#2F80ED','#27AE60','#F2C94C','#9B51E0','#F2994A','#56CCF2','#EB5757','#6FCF97'],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:9}}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}}}});}
+    if(ectx){
+      destroyDashChart('ews');
+      const livePairs = dashEwsTypes();
+      const pairs = livePairs.length ? livePairs : (Array.isArray(snap.ewsTypes) ? snap.ewsTypes : []);
+      dashboardCharts.ews=new Chart(ectx,{type:'doughnut',data:{labels:pairs.length?pairs.map(x=>x[0]):['Memuat data…'],datasets:[{data:pairs.length?pairs.map(x=>x[1]):[1],backgroundColor:pairs.length?['#2F80ED','#27AE60','#F2C94C','#9B51E0','#F2994A','#56CCF2','#EB5757','#6FCF97']:['#e6edf5'],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:9}}},tooltip:{enabled:pairs.length>0,callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}}}});
+    }
     // Document type chart
     const xctx=$('dashDocChart');
     if(xctx){destroyDashChart('doc');const vals=dashDocTypeCounts();dashboardCharts.doc=new Chart(xctx,{type:'doughnut',data:{labels:['KRB','RPB','RPKB','RENKON'],datasets:[{data:vals,backgroundColor:['#2F80ED','#27AE60','#F2994A','#9B51E0'],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:9,font:{size:9}}},tooltip:{callbacks:{label:ctx=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0),v=Number(ctx.raw)||0;return `${ctx.label}: ${v} (${t?(v/t*100).toFixed(1):'0.0'}%)`;}}}}}});}
@@ -2044,7 +2152,7 @@ if($('dokPrevBtn')) $('dokPrevBtn').onclick=()=>changeDokPage(-1);
 if($('dokNextBtn')) $('dokNextBtn').onclick=()=>changeDokPage(1);
 
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>go(b.dataset.jump));
-if($("dashboardRefresh")) $("dashboardRefresh").onclick=()=>{dashboardBooted=false;load(true);loadEWS(true);bootDashboard();setTimeout(()=>renderDashboard(),700);};
+if($("dashboardRefresh")) $("dashboardRefresh").onclick=()=>{setDashSyncStatus(true,'Menyinkronkan data...');dashboardBooted=false;load(true);loadEWS(true);bootDashboard();setTimeout(()=>renderDashboard(),700);};
 document.querySelectorAll("[data-chart-all]").forEach(b=>b.onclick=showKabChartAll);
 if($("ewsRefresh"))$("ewsRefresh").onclick=()=>loadEWS(true);
 if($("ewsKabChartAllBtn"))$("ewsKabChartAllBtn").onclick=showEWSKabChartAll;
