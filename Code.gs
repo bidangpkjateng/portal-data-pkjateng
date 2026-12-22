@@ -19,6 +19,8 @@ function doGet(e) {
     const p = (e && e.parameter) || {};
     const action = String(p.action || '').trim().toLowerCase();
     if (action === 'visit') return handleVisit_(p);
+    if (action === 'visit_module') return handleVisitModule_(p);
+    if (action === 'visit_stats') return handleVisitStats_();
 
     const id = String(p.id || '').trim();
     const sheetName = String(p.sheet || '').trim();
@@ -96,6 +98,46 @@ function rawJson_(text) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+const MODULE_LABELS_ = {
+  dashboard: 'Dashboard',
+  destana: 'DESTANA',
+  ews: 'EWS',
+  lidi: 'Unit LIDI',
+  dokumen: 'Dokumen Kebencanaan',
+  spab: 'SPAB',
+  peta: 'Peta Kebencanaan',
+  edukasi: 'Edukasi Kebencanaan'
+};
+const MAX_CITIES_ = 100;
+const MAX_DAILY_DAYS_ = 30;
+
+function readJsonProp_(props, key, fallback) {
+  try {
+    const raw = props.getProperty(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function cleanLabel_(val, maxLen) {
+  return String(val || '')
+    .replace(/[\r\n\t<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen || 45);
+}
+
+function pruneDaily_(dailyObj) {
+  const keys = Object.keys(dailyObj || {}).sort();
+  if (keys.length <= MAX_DAILY_DAYS_) return dailyObj;
+  const drop = keys.slice(0, keys.length - MAX_DAILY_DAYS_);
+  drop.forEach(k => { delete dailyObj[k]; });
+  return dailyObj;
+}
+
 function handleVisit_(p) {
   const lock = LockService.getScriptLock();
   let locked = false;
@@ -103,19 +145,11 @@ function handleVisit_(p) {
     locked = lock.tryLock(5000);
     const props = PropertiesService.getScriptProperties();
     const today = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
-    const stats = { total: 0, unique: 0, today: 0, date: today };
-    const raw = props.getProperty('TRAFFIC_STATS');
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          stats.total = Number(parsed.total) || 0;
-          stats.unique = Number(parsed.unique) || 0;
-          stats.today = Number(parsed.today) || 0;
-          stats.date = String(parsed.date || today);
-        }
-      } catch (_) {}
-    }
+    const stats = readJsonProp_(props, 'TRAFFIC_STATS', { total: 0, unique: 0, today: 0, date: today });
+    stats.total = Number(stats.total) || 0;
+    stats.unique = Number(stats.unique) || 0;
+    stats.today = Number(stats.today) || 0;
+    stats.date = String(stats.date || today);
 
     let changed = false;
     if (stats.date !== today) {
@@ -139,7 +173,42 @@ function handleVisit_(p) {
 
     const saved = Boolean(changed && locked);
     if (saved) {
-      props.setProperty('TRAFFIC_STATS', JSON.stringify(stats));
+      const updates = { TRAFFIC_STATS: JSON.stringify(stats) };
+
+      if (hit) {
+        // 1. Tren harian (maks 30 hari terakhir)
+        const daily = readJsonProp_(props, 'TRAFFIC_DAILY', {});
+        const curDay = Number(daily[today]) || 0;
+        daily[today] = Math.max(curDay + 1, stats.today);
+        pruneDaily_(daily);
+        updates.TRAFFIC_DAILY = JSON.stringify(daily);
+
+        // 2. Sebaran kota/kabupaten (maks 100 entri teratas)
+        const rawCity = cleanLabel_(p.city, 45);
+        const city = rawCity || 'Tidak terdeteksi';
+        const region = city === 'Tidak terdeteksi' ? '' : cleanLabel_(p.region, 40);
+        const cities = readJsonProp_(props, 'TRAFFIC_CITIES', {});
+        if (cities[city]) {
+          cities[city].n = (Number(cities[city].n) || 0) + 1;
+          if (!cities[city].p && region) cities[city].p = region;
+        } else if (Object.keys(cities).length < MAX_CITIES_ || city === 'Tidak terdeteksi') {
+          cities[city] = { n: 1, p: region };
+        } else {
+          if (!cities['Lainnya']) cities['Lainnya'] = { n: 0, p: '' };
+          cities['Lainnya'].n = (Number(cities['Lainnya'].n) || 0) + 1;
+        }
+        updates.TRAFFIC_CITIES = JSON.stringify(cities);
+
+        // 3. Perangkat (HP vs Desktop)
+        const device = String(p.device || '').toLowerCase() === 'mobile' ? 'mobile' : 'desktop';
+        const devices = readJsonProp_(props, 'TRAFFIC_DEVICES', { mobile: 0, desktop: 0 });
+        devices.mobile = Number(devices.mobile) || 0;
+        devices.desktop = Number(devices.desktop) || 0;
+        devices[device] += 1;
+        updates.TRAFFIC_DEVICES = JSON.stringify(devices);
+      }
+
+      props.setProperties(updates, false);
     }
 
     return json_({
@@ -156,6 +225,92 @@ function handleVisit_(p) {
     if (locked) {
       try { lock.releaseLock(); } catch (_) {}
     }
+  }
+}
+
+function handleVisitModule_(p) {
+  const mod = String(p.mod || '').trim().toLowerCase();
+  if (!MODULE_LABELS_[mod]) return json_({ ok: false, error: 'Invalid module' });
+  const lock = LockService.getScriptLock();
+  let locked = false;
+  try {
+    locked = lock.tryLock(3000);
+    if (!locked) return json_({ ok: true, saved: false });
+    const props = PropertiesService.getScriptProperties();
+    const modules = readJsonProp_(props, 'TRAFFIC_MODULES', {});
+    modules[mod] = (Number(modules[mod]) || 0) + 1;
+    props.setProperty('TRAFFIC_MODULES', JSON.stringify(modules));
+    return json_({ ok: true, saved: true, mod: mod, count: modules[mod] });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  } finally {
+    if (locked) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
+  }
+}
+
+function handleVisitStats_() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+    const stats = readJsonProp_(props, 'TRAFFIC_STATS', { total: 0, unique: 0, today: 0, date: today });
+    const todayCount = String(stats.date || '') === today ? (Number(stats.today) || 0) : 0;
+
+    // 14 hari terakhir (berurutan lama -> baru, diisi 0 jika kosong)
+    const dailyMap = readJsonProp_(props, 'TRAFFIC_DAILY', {});
+    const daily = [];
+    const now = new Date();
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000);
+      const key = Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
+      const val = Number(dailyMap[key]) || 0;
+      daily.push({
+        date: key,
+        count: key === today ? Math.max(val, todayCount) : val
+      });
+    }
+
+    // Sebaran wilayah
+    const citiesMap = readJsonProp_(props, 'TRAFFIC_CITIES', {});
+    const allCities = Object.keys(citiesMap).map(name => ({
+      name: name,
+      region: String((citiesMap[name] && citiesMap[name].p) || ''),
+      count: Number((citiesMap[name] && citiesMap[name].n) || 0)
+    })).filter(x => x.count > 0);
+    allCities.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'));
+    const citiesTotal = allCities.reduce((acc, x) => acc + x.count, 0);
+    const regionCount = allCities.filter(x => x.name !== 'Tidak terdeteksi' && x.name !== 'Lainnya').length;
+
+    // Modul terpopuler
+    const modMap = readJsonProp_(props, 'TRAFFIC_MODULES', {});
+    const modules = Object.keys(modMap)
+      .filter(id => MODULE_LABELS_[id] && (Number(modMap[id]) || 0) > 0)
+      .map(id => ({ id: id, label: MODULE_LABELS_[id], count: Number(modMap[id]) || 0 }))
+      .sort((a, b) => b.count - a.count);
+
+    // Perangkat
+    const devMap = readJsonProp_(props, 'TRAFFIC_DEVICES', { mobile: 0, desktop: 0 });
+    const devices = {
+      mobile: Number(devMap.mobile) || 0,
+      desktop: Number(devMap.desktop) || 0
+    };
+
+    return json_({
+      ok: true,
+      total: Number(stats.total) || 0,
+      today: todayCount,
+      unique: Number(stats.unique) || 0,
+      date: today,
+      regionCount: regionCount,
+      citiesTotal: citiesTotal,
+      cities: allCities.slice(0, 15),
+      daily: daily,
+      modules: modules,
+      devices: devices
+    });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
   }
 }
 
