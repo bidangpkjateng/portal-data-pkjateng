@@ -1412,7 +1412,7 @@ function renderLidiTable(){
         const cls=isLidiProvName(r.kab)?' class="lidi-prov-row"':'';
         const skCell=r.skUrl
           ? `<a class="lidi-sk-link" href="${esc(r.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK ↗</a>`
-          : (r.sk?`<span class="lidi-sk-badge">${esc(r.sk)}</span>`:"—");
+          : "—";
         return `<tr${cls}>
           <td>${esc(r.no)}</td><td>${esc(r.kab)}</td><td>${esc(lidiFormatDate(r.tanggal))}</td><td>${esc(r.tahun||"—")}</td>
           <td>${esc(r.sumber||"—")}</td><td>${esc(r.ketua||"—")}</td><td>${esc(r.hp||"—")}</td>
