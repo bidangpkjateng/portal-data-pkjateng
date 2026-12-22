@@ -264,18 +264,21 @@
     </div>
     <div class="lidi-chart-box"><canvas id="lidiYearChart"></canvas></div>
   </div>
-  <div class="panel tablepanel">
+  <div class="panel tablepanel lidi-table-panel">
     <div class="charthead">
-      <div><h3>Tabel Pembentukan Unit LIDI</h3><p>Data bersumber dari sheet <b>INPUT DATA</b>. Filter di bawah hanya memengaruhi tabel.</p></div>
+      <div><h3>Tabel Pembentukan Unit LIDI</h3><p>Data bersumber dari sheet <b>INPUT DATA</b> (1 Provinsi + 35 Kabupaten/Kota). Filter di bawah hanya memengaruhi tabel.</p></div>
     </div>
     <div class="filters lidi-table-filters">
-      <input id="lidiTableSearch" type="search" placeholder="🔎 Cari kabupaten/kota, ketua, sumber dana...">
-      <select id="lidiTableKab"><option value="">Semua Kabupaten/Kota</option></select>
+      <input id="lidiTableSearch" type="search" placeholder="🔎 Cari provinsi/kab/kota, ketua, sumber dana...">
+      <select id="lidiTableKab"><option value="">Semua Wilayah</option></select>
       <select id="lidiTableYear"><option value="">Semua Tahun Pembentukan</option></select>
+      <button class="secondary dok-reset" type="button" id="lidiResetBtn">↻ Reset Filter</button>
     </div>
+    <div class="dok-pagination-top"><label>Tampilkan <select id="lidiPageSize"><option value="10" selected>10</option><option value="25">25</option><option value="ALL">Semua</option></select> baris</label></div>
     <div class="tablewrap lidi-table-wrap"><table id="lidiTable"><thead></thead><tbody></tbody></table></div>
-    <div class="foot"><span id="lidiInfo">—</span><span>Sumber: <b>INPUT DATA</b></span></div>
+    <div class="foot dok-foot"><span id="lidiInfo">—</span><div class="dok-pagination"><button class="secondary" id="lidiPrevBtn" type="button">‹ Sebelumnya</button><span id="lidiPageIndicator">Halaman 1 dari 1</span><button class="secondary" id="lidiNextBtn" type="button">Berikutnya ›</button></div><span>Sumber: <b>INPUT DATA</b></span></div>
   </div>
+  <!-- Slot untuk panel/tabel Kegiatan Unit LIDI berikutnya -->
   <div class="updatebar">Data Unit LIDI diperbarui: <b id="lidiUpdate">15 Desember 2025</b> <span>•</span> Sumber data: INPUT DATA</div>
 </section>
 
