@@ -313,11 +313,24 @@ body.map-expanded-open{overflow:hidden;}
 .lidi-table-wrap table td { text-align:center !important; vertical-align:middle !important; }
 .lidi-table-wrap .lidi-sk-link { display:inline-block; }
 
-/* Filter tabel Unit LIDI - berdiri sendiri dan tidak memengaruhi dashboard */
-.lidi-table-filters{align-items:center;margin-top:2px;margin-bottom:14px;}
-.lidi-table-filters input{flex:1 1 320px;min-width:260px;}
-.lidi-table-filters select{min-width:210px;flex:0 1 230px;}
-@media(max-width:700px){.lidi-table-filters input,.lidi-table-filters select{width:100%;min-width:100%;flex-basis:100%;}}
+/* Unit LIDI: gaya tabel diselaraskan dengan Dokumen Kebencanaan */
+.lidi-table-panel{overflow:hidden;}
+.lidi-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px;}
+.lidi-table-wrap table{width:100%;min-width:980px;border-collapse:separate;border-spacing:0;table-layout:fixed;}
+.lidi-table-wrap th{background:#0d3b66!important;color:#fff!important;font-weight:800;font-size:11px;padding:10px 8px;border-bottom:0;}
+.lidi-table-wrap td{padding:9px 8px;font-size:11px;border-bottom:1px solid #edf1f5;color:#334155;}
+.lidi-table-wrap tbody tr:hover td{background:#f8fbff;}
+.lidi-table-wrap tr.lidi-prov-row td{background:#eff6ff;font-weight:600;}
+.lidi-table-wrap tr.lidi-prov-row:hover td{background:#dbeafe;}
+.lidi-table-wrap td:nth-child(2){font-weight:700;color:#172033;}
+.lidi-table-wrap .table-sort-btn{color:#fff;}
+.lidi-table-wrap .lidi-sk-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid #3b82f6;border-radius:8px;padding:5px 9px;background:#eff6ff;color:#1d4ed8;font-size:10px;font-weight:700;text-decoration:none;white-space:nowrap;}
+.lidi-table-wrap .lidi-sk-link:hover{background:#dbeafe;text-decoration:none;}
+.lidi-sk-badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}
+.lidi-table-filters{display:grid;grid-template-columns:1.5fr repeat(2,minmax(170px,1fr)) auto;gap:10px;align-items:center;margin-top:2px;margin-bottom:14px;}
+.lidi-table-filters input,.lidi-table-filters select{width:100%;min-width:0;}
+@media(max-width:950px){.lidi-table-filters{grid-template-columns:1fr 1fr;}}
+@media(max-width:700px){.lidi-table-filters{grid-template-columns:1fr;}}
 
 /* DOKUMEN KEBENCANAAN */
 .dok-cards{grid-template-columns:repeat(5,minmax(0,1fr));}
