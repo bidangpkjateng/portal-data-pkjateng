@@ -771,3 +771,56 @@ body.map-expanded-open{overflow:hidden;}
 .dash-status{display:inline-flex;align-items:center;gap:7px}
 .dash-status.is-syncing .status-dot{background:#f59e0b!important;animation:pkPulse 1.1s ease-in-out infinite}
 .dash-status:not(.is-syncing) .status-dot{background:#16a34a!important}
+
+/* Traffic box clickable + Detail Modal */
+.traffic-box{cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .15s ease}
+.traffic-box:hover,.traffic-box:focus-visible{background:rgba(255,255,255,.13);border-color:rgba(124,196,250,.55);outline:none;transform:translateY(-1px)}
+.traffic-title .traffic-more{margin-left:auto;font-size:11px;color:#7cc4fa;opacity:.85}
+.traffic-hint{margin-top:6px;text-align:center;font-size:9px;color:#9fc0db;opacity:.85;letter-spacing:.2px}
+
+.traffic-modal-box{width:min(860px,95vw)!important;max-width:860px!important}
+.traffic-modal-body{padding:18px 22px 22px;display:grid;gap:16px}
+.traffic-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.traffic-kpi{background:#f6f9fc;border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+.traffic-kpi label{display:block;font-size:9px;font-weight:800;letter-spacing:.45px;color:#64748b;margin-bottom:4px}
+.traffic-kpi strong{display:block;font-size:22px;line-height:1.1;color:#0d3b66;font-variant-numeric:tabular-nums}
+
+.traffic-section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+.traffic-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.traffic-section-head h3{margin:0;font-size:13px;color:#172033}
+.traffic-section-head h4{margin:0;font-size:12px;color:#172033}
+.traffic-section-head span{font-size:10px;color:#64748b;font-weight:600}
+.traffic-trend-box{position:relative;height:175px}
+
+.traffic-cols{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;align-items:start}
+.traffic-bar-list{display:grid;gap:8px}
+.traffic-bar-row{display:grid;gap:4px}
+.traffic-bar-meta{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;color:#243447}
+.traffic-bar-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.traffic-bar-val{font-size:11px;font-weight:700;color:#0d3b66;white-space:nowrap;font-variant-numeric:tabular-nums}
+.traffic-bar-track{height:7px;background:#eef2f7;border-radius:999px;overflow:hidden}
+.traffic-bar-track i{display:block;height:100%;border-radius:999px;background:#1976a8}
+.traffic-bar-list.modules .traffic-bar-track i{background:#2e9f62}
+.traffic-tag{font-size:8.5px;font-weight:700;padding:1.5px 5px;border-radius:999px;flex:0 0 auto;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.traffic-tag.out{background:#f8fafc;color:#475569;border-color:#cbd5e1}
+.traffic-tag.na{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.traffic-empty{font-size:11px;color:#64748b;padding:12px 6px;text-align:center;background:#f8fafc;border:1px dashed #d9e1e9;border-radius:8px}
+
+.traffic-device-wrap{margin-top:16px;padding-top:13px;border-top:1px solid #edf1f5}
+.traffic-device-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#eef2f7;margin:2px 0 7px}
+.traffic-device-bar i{display:block;height:100%;background:#0ea5e9;font-style:normal}
+.traffic-device-bar b{display:block;height:100%;background:#0d3b66;font-weight:400}
+.traffic-device-legend{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#475569}
+.traffic-device-legend span{display:inline-flex;align-items:center;gap:5px}
+.traffic-device-legend i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.traffic-device-legend i.m{background:#0ea5e9}
+.traffic-device-legend i.d{background:#0d3b66}
+
+.traffic-note{font-size:10px;color:#64748b;line-height:1.45;background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+
+@media(max-width:700px){
+  .traffic-modal-body{padding:14px}
+  .traffic-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .traffic-cols{grid-template-columns:1fr}
+  .traffic-trend-box{height:155px}
+}
