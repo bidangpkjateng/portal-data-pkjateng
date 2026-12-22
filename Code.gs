@@ -183,14 +183,14 @@ function handleVisit_(p) {
         pruneDaily_(daily);
         updates.TRAFFIC_DAILY = JSON.stringify(daily);
 
-        // 2. Sebaran kota/kabupaten (maks 100 entri teratas)
+        // 2. Sebaran kota/kabupaten (maks 100 entri teratas, format Kab tanpa prefix / Kota pakai "KOTA")
         const rawCity = cleanLabel_(p.city, 45);
-        const city = rawCity || 'Tidak terdeteksi';
+        const city = normalizeTrafficCity_(rawCity);
         const region = city === 'Tidak terdeteksi' ? '' : cleanLabel_(p.region, 40);
         const cities = readJsonProp_(props, 'TRAFFIC_CITIES', {});
         if (cities[city]) {
           cities[city].n = (Number(cities[city].n) || 0) + 1;
-          if (!cities[city].p && region) cities[city].p = region;
+          if ((!cities[city].p || cities[city].p === 'Java') && region) cities[city].p = region;
         } else if (Object.keys(cities).length < MAX_CITIES_ || city === 'Tidak terdeteksi') {
           cities[city] = { n: 1, p: region };
         } else {
@@ -250,6 +250,30 @@ function handleVisitModule_(p) {
   }
 }
 
+function normalizeTrafficCity_(raw) {
+  let s = cleanLabel_(raw, 50);
+  if (!s) return 'Tidak terdeteksi';
+  const low = s.toLowerCase();
+  if (low === 'tidak terdeteksi' || low === 'lainnya') return low === 'lainnya' ? 'Lainnya' : 'Tidak terdeteksi';
+  // Hapus prefix kabupaten agar kabupaten cukup ditulis namanya saja
+  if (/^(kabupaten|kab\.?)\s+/i.test(s)) {
+    return s.replace(/^(kabupaten|kab\.?)\s+/i, '').trim().toUpperCase();
+  }
+  s = s.replace(/\s+regency$/i, '').trim();
+  // Format kota: selalu diawali "KOTA "
+  if (/^kota\s+/i.test(s)) {
+    return 'KOTA ' + s.replace(/^kota\s+/i, '').trim().toUpperCase();
+  }
+  if (/\s+city$/i.test(s)) {
+    return 'KOTA ' + s.replace(/\s+city$/i, '').trim().toUpperCase();
+  }
+  const up = s.toUpperCase();
+  // Di Jawa Tengah, Surakarta/Solo & Salatiga hanya ada versi Kota
+  if (up === 'SURAKARTA' || up === 'SOLO') return 'KOTA SURAKARTA';
+  if (up === 'SALATIGA') return 'KOTA SALATIGA';
+  return up;
+}
+
 function handleVisitStats_() {
   try {
     const props = PropertiesService.getScriptProperties();
@@ -271,13 +295,22 @@ function handleVisitStats_() {
       });
     }
 
-    // Sebaran wilayah
+    // Sebaran wilayah (gabungkan nama yang ekuivalen setelah normalisasi & kirim semua entri)
     const citiesMap = readJsonProp_(props, 'TRAFFIC_CITIES', {});
-    const allCities = Object.keys(citiesMap).map(name => ({
-      name: name,
-      region: String((citiesMap[name] && citiesMap[name].p) || ''),
-      count: Number((citiesMap[name] && citiesMap[name].n) || 0)
-    })).filter(x => x.count > 0);
+    const merged = {};
+    Object.keys(citiesMap).forEach(rawName => {
+      const cnt = Number((citiesMap[rawName] && citiesMap[rawName].n) || 0);
+      if (cnt <= 0) return;
+      const name = normalizeTrafficCity_(rawName);
+      const reg = String((citiesMap[rawName] && citiesMap[rawName].p) || '');
+      if (!merged[name]) {
+        merged[name] = { name: name, region: reg, count: cnt };
+      } else {
+        merged[name].count += cnt;
+        if ((!merged[name].region || merged[name].region === 'Java') && reg) merged[name].region = reg;
+      }
+    });
+    const allCities = Object.keys(merged).map(k => merged[k]);
     allCities.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'));
     const citiesTotal = allCities.reduce((acc, x) => acc + x.count, 0);
     const regionCount = allCities.filter(x => x.name !== 'Tidak terdeteksi' && x.name !== 'Lainnya').length;
@@ -304,7 +337,7 @@ function handleVisitStats_() {
       date: today,
       regionCount: regionCount,
       citiesTotal: citiesTotal,
-      cities: allCities.slice(0, 15),
+      cities: allCities,
       daily: daily,
       modules: modules,
       devices: devices
