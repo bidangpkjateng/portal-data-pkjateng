@@ -2181,7 +2181,7 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     [300,900,1800,3000].forEach(ms=>setTimeout(()=>{if($('dashboard')?.classList.contains('active'))renderDashboard();},ms));
   }
 
-function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}}
+function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});try{window.trackModuleVisit?.(p);}catch(_){}document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}}
 function toast(x){let t=$("toast");if(!t)return;t.textContent=x;t.style.display="block";setTimeout(()=>t.style.display="none",4500)}
 
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.page));
@@ -2509,21 +2509,18 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 })();
 
 // ==========================================
-// STATISTIK KUNJUNGAN (SIDEBAR)
+// STATISTIK KUNJUNGAN (SIDEBAR + MODAL DETAIL)
 // ==========================================
 (function initTrafficCounter() {
   const SESSION_KEY = 'pk_visit_session';
   const VISITOR_KEY = 'pk_visitor_seen';
+  const GEO_KEY = 'pk_geo_v1';
+  const GEO_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
+  const MOD_KEY_PREFIX = 'pk_mod_seen_';
+  const VALID_MODS = new Set(['dashboard', 'destana', 'ews', 'lidi', 'dokumen', 'spab', 'peta', 'edukasi']);
   let requested = false;
-
-  function renderTraffic(data) {
-    const totalEl = $('trafficTotal');
-    const todayEl = $('trafficToday');
-    const uniqueEl = $('trafficUnique');
-    if (totalEl) totalEl.textContent = fmt(data.total);
-    if (todayEl) todayEl.textContent = fmt(data.today);
-    if (uniqueEl) uniqueEl.textContent = fmt(data.unique);
-  }
+  let tmChart = null;
+  let tmLoading = false;
 
   function safeGet(storage, key) {
     try { return storage.getItem(key); } catch (_) { return null; }
@@ -2533,6 +2530,75 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     try { storage.setItem(key, val); } catch (_) {}
   }
 
+  function renderTraffic(data) {
+    if ($('trafficTotal')) $('trafficTotal').textContent = fmt(data.total);
+    if ($('trafficToday')) $('trafficToday').textContent = fmt(data.today);
+    if ($('trafficUnique')) $('trafficUnique').textContent = fmt(data.unique);
+  }
+
+  function detectDevice() {
+    const ua = navigator.userAgent || '';
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return 'mobile';
+    return (window.innerWidth && window.innerWidth <= 768) ? 'mobile' : 'desktop';
+  }
+
+  function getCachedGeo() {
+    try {
+      const raw = safeGet(localStorage, GEO_KEY);
+      if (!raw) return null;
+      const g = JSON.parse(raw);
+      if (!g || typeof g !== 'object' || !g.city) return null;
+      if (!g.ts || Date.now() - g.ts > GEO_TTL_MS) return null;
+      return { city: String(g.city), region: String(g.region || '') };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function resolveGeo() {
+    const cached = getCachedGeo();
+    if (cached) return Promise.resolve(cached);
+
+    const fallback = { city: 'Tidak terdeteksi', region: '' };
+    if (typeof fetch !== 'function') return Promise.resolve(fallback);
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => { try { controller.abort(); } catch (_) {} }, 3500) : null;
+
+    return fetch('https://ipwho.is/?fields=success,city,region,country_code', {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(d => {
+        if (d && d.success && d.city) {
+          const geo = {
+            city: String(d.city).trim().slice(0, 45),
+            region: String(d.region || '').trim().slice(0, 40)
+          };
+          safeSet(localStorage, GEO_KEY, JSON.stringify({ ...geo, ts: Date.now() }));
+          return geo;
+        }
+        return fallback;
+      })
+      .catch(() => fallback)
+      .finally(() => { if (timer) clearTimeout(timer); });
+  }
+
+  function trackModuleVisit(modId) {
+    const id = String(modId || '').trim().toLowerCase();
+    if (!VALID_MODS.has(id) || typeof PROXY_BASE_URL === 'undefined') return;
+    const sKey = MOD_KEY_PREFIX + id;
+    if (safeGet(sessionStorage, sKey)) return;
+    safeSet(sessionStorage, sKey, '1');
+
+    fetch(`${PROXY_BASE_URL}?action=visit_module&mod=${encodeURIComponent(id)}`, {
+      cache: 'no-store',
+      redirect: 'follow'
+    }).catch(() => {});
+  }
+  window.trackModuleVisit = trackModuleVisit;
+
   function loadTraffic() {
     if (requested) return;
     requested = true;
@@ -2541,9 +2607,18 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     const hit = safeGet(sessionStorage, SESSION_KEY) ? '0' : '1';
     const isUnique = safeGet(localStorage, VISITOR_KEY) ? '0' : '1';
-    const url = `${PROXY_BASE_URL}?action=visit&hit=${hit}&unique=${isUnique}`;
+    const device = detectDevice();
 
-    fetch(url, { cache: 'no-store', redirect: 'follow' })
+    const geoPromise = hit === '1' ? resolveGeo() : Promise.resolve({ city: '', region: '' });
+    geoPromise.then(geo => {
+      const qs = new URLSearchParams({ action: 'visit', hit, unique: isUnique });
+      if (hit === '1') {
+        qs.set('device', device);
+        if (geo && geo.city) qs.set('city', geo.city);
+        if (geo && geo.region) qs.set('region', geo.region);
+      }
+      return fetch(`${PROXY_BASE_URL}?${qs.toString()}`, { cache: 'no-store', redirect: 'follow' });
+    })
       .then(res => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const ct = res.headers.get('content-type') || '';
@@ -2562,11 +2637,206 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       .catch(err => {
         console.warn('⚠️ Gagal memuat statistik kunjungan:', err && err.message || err);
       });
+
+    // Catat modul awal (dashboard atau halaman yang sedang aktif)
+    const activePage = document.querySelector('.page.active')?.id || 'dashboard';
+    trackModuleVisit(activePage);
+  }
+
+  function isJatengRegion(region) {
+    const r = String(region || '').toLowerCase();
+    return r.includes('jawa tengah') || r.includes('central java');
+  }
+
+  function formatShortDate(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(iso || '');
+    const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return `${Number(m[3])} ${bln[Number(m[2]) - 1] || m[2]}`;
+  }
+
+  function renderTrafficModalData(data) {
+    if ($('tmTotal')) $('tmTotal').textContent = fmt(data.total);
+    if ($('tmToday')) $('tmToday').textContent = fmt(data.today);
+    if ($('tmUnique')) $('tmUnique').textContent = fmt(data.unique);
+    if ($('tmRegions')) $('tmRegions').textContent = fmt(data.regionCount || 0);
+
+    // 1. Tren 14 hari
+    const daily = Array.isArray(data.daily) ? data.daily : [];
+    const sum14 = daily.reduce((a, x) => a + (Number(x.count) || 0), 0);
+    if ($('tmDailyNote')) $('tmDailyNote').textContent = `${fmt(sum14)} kunjungan (14 hari)`;
+    const canvas = $('tmDailyChart');
+    if (canvas && typeof Chart !== 'undefined') {
+      if (tmChart) { try { tmChart.destroy(); } catch (_) {} tmChart = null; }
+      tmChart = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: daily.map(x => formatShortDate(x.date)),
+          datasets: [{
+            label: 'Kunjungan',
+            data: daily.map(x => Number(x.count) || 0),
+            borderColor: '#1976a8',
+            backgroundColor: 'rgba(25,118,168,0.12)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#0d3b66'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} kunjungan` } }
+          },
+          scales: {
+            x: { ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+            y: { beginAtZero: true, ticks: { precision: 0, font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // 2. Top 10 Kota / Wilayah
+    const citiesEl = $('tmCitiesList');
+    if (citiesEl) {
+      const cities = (Array.isArray(data.cities) ? data.cities : []).slice(0, 10);
+      const totalC = Number(data.citiesTotal) || cities.reduce((a, x) => a + (Number(x.count) || 0), 0);
+      if (!cities.length) {
+        citiesEl.innerHTML = '<div class="traffic-empty">Belum ada data wilayah tercatat. Data akan terisi otomatis saat ada kunjungan baru.</div>';
+      } else {
+        const maxC = Math.max(...cities.map(x => Number(x.count) || 0), 1);
+        citiesEl.innerHTML = cities.map(c => {
+          const cnt = Number(c.count) || 0;
+          const pct = totalC ? (cnt / totalC * 100) : 0;
+          const width = Math.max(4, cnt / maxC * 100);
+          let tag = '';
+          if (c.name === 'Tidak terdeteksi') tag = '<span class="traffic-tag na">N/A</span>';
+          else if (c.name !== 'Lainnya' && isJatengRegion(c.region)) tag = '<span class="traffic-tag">Jateng</span>';
+          else if (c.name !== 'Lainnya' && c.region) tag = `<span class="traffic-tag out">${esc(c.region)}</span>`;
+          return `<div class="traffic-bar-row">
+            <div class="traffic-bar-meta">
+              <span class="traffic-bar-name" title="${esc(c.name)}">${esc(c.name)} ${tag}</span>
+              <span class="traffic-bar-val">${fmt(cnt)} · ${pct.toFixed(0)}%</span>
+            </div>
+            <div class="traffic-bar-track"><i style="width:${width}%"></i></div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    // 3. Modul Terpopuler
+    const modEl = $('tmModulesList');
+    if (modEl) {
+      modEl.classList.add('modules');
+      const mods = (Array.isArray(data.modules) ? data.modules : []).slice(0, 8);
+      const totalM = mods.reduce((a, x) => a + (Number(x.count) || 0), 0);
+      if (!mods.length) {
+        modEl.innerHTML = '<div class="traffic-empty">Belum ada data modul tercatat.</div>';
+      } else {
+        const maxM = Math.max(...mods.map(x => Number(x.count) || 0), 1);
+        modEl.innerHTML = mods.map(m => {
+          const cnt = Number(m.count) || 0;
+          const pct = totalM ? (cnt / totalM * 100) : 0;
+          const width = Math.max(4, cnt / maxM * 100);
+          return `<div class="traffic-bar-row">
+            <div class="traffic-bar-meta">
+              <span class="traffic-bar-name">${esc(m.label)}</span>
+              <span class="traffic-bar-val">${fmt(cnt)} · ${pct.toFixed(0)}%</span>
+            </div>
+            <div class="traffic-bar-track"><i style="width:${width}%"></i></div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    // 4. Perangkat Akses
+    const dev = data.devices || {};
+    const mob = Number(dev.mobile) || 0;
+    const desk = Number(dev.desktop) || 0;
+    const sumD = mob + desk;
+    const mPct = sumD ? Math.round(mob / sumD * 100) : 50;
+    const dPct = sumD ? (100 - mPct) : 50;
+    if ($('tmDevMobile')) $('tmDevMobile').style.width = `${sumD ? mPct : 0}%`;
+    if ($('tmDevDesktop')) $('tmDevDesktop').style.width = `${sumD ? dPct : 0}%`;
+    if ($('tmDeviceText')) {
+      $('tmDeviceText').textContent = sumD ? `${mPct}% HP · ${dPct}% Desktop` : 'Belum ada data';
+    }
+  }
+
+  function openTrafficModal() {
+    const modal = $('trafficModal');
+    if (!modal) return;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+
+    // Isi awal dari angka sidebar agar tidak kosong
+    if ($('tmTotal') && $('trafficTotal')) $('tmTotal').textContent = $('trafficTotal').textContent;
+    if ($('tmToday') && $('trafficToday')) $('tmToday').textContent = $('trafficToday').textContent;
+    if ($('tmUnique') && $('trafficUnique')) $('tmUnique').textContent = $('trafficUnique').textContent;
+
+    if (tmLoading || typeof PROXY_BASE_URL === 'undefined') return;
+    tmLoading = true;
+    if ($('tmCitiesList')) $('tmCitiesList').innerHTML = '<div class="traffic-empty">Memuat data wilayah...</div>';
+    if ($('tmModulesList')) $('tmModulesList').innerHTML = '<div class="traffic-empty">Memuat data modul...</div>';
+
+    fetch(`${PROXY_BASE_URL}?action=visit_stats`, { cache: 'no-store', redirect: 'follow' })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        if (!data || !data.ok || !Array.isArray(data.daily)) {
+          throw new Error('Endpoint detail belum aktif — deploy ulang Code.gs terlebih dahulu.');
+        }
+        renderTraffic(data);
+        renderTrafficModalData(data);
+      })
+      .catch(err => {
+        const msg = esc(err && err.message || 'Gagal memuat statistik detail.');
+        if ($('tmCitiesList')) $('tmCitiesList').innerHTML = `<div class="traffic-empty">${msg}</div>`;
+        if ($('tmModulesList')) $('tmModulesList').innerHTML = '<div class="traffic-empty">—</div>';
+      })
+      .finally(() => { tmLoading = false; });
+  }
+
+  function closeTrafficModal() {
+    const modal = $('trafficModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindTrafficModal() {
+    const box = $('trafficBox');
+    const modal = $('trafficModal');
+    const closeBtn = $('closeTrafficModal');
+    if (box) {
+      box.addEventListener('click', openTrafficModal);
+      box.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openTrafficModal();
+        }
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeTrafficModal);
+    if (modal) {
+      modal.addEventListener('click', e => {
+        if (e.target === modal) closeTrafficModal();
+      });
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && modal?.classList.contains('show')) closeTrafficModal();
+    });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', loadTraffic);
+    document.addEventListener('DOMContentLoaded', () => { bindTrafficModal(); loadTraffic(); });
   } else {
+    bindTrafficModal();
     loadTraffic();
   }
 })();
