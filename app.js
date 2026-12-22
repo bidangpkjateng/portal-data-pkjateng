@@ -1238,8 +1238,13 @@ window.changeEWSPage=function(direction){ewsCurrentPage+=direction;renderEWSTabl
 
 // MODUL UNIT LIDI — sumber data dari sheet INPUT DATA
 let LIDI_DATA=[{"no":1,"kab":"KUDUS","tanggal":"2018-08-07","tahun":2018,"sumber":"APBD Prov.","ketua":"Dwi Yanti","hp":"0857 4154 5898","sk":"ADA","ket":"","skUrl":"https://drive.google.com/drive/folders/1G3RrgKX1bzBv_HOR29O5Q9xP0EUjE0wQ"},{"no":2,"kab":"REMBANG","tanggal":"2018-07-11","tahun":2018,"sumber":"APBD Prov.","ketua":"Saswati Saras N","hp":"0882 9427 2323","sk":"","ket":"","skUrl":""},{"no":3,"kab":"SRAGEN","tanggal":"20 Febuari 2019","tahun":2018,"sumber":"APBD Prov.","ketua":"Warsidi","hp":"0821 3850 3339","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-cUYkjnJOhlVPFgEeUGOrh30ZxcbGH3U/view?usp=drive_link"},{"no":4,"kab":"KARANGANYAR","tanggal":"2018-09-10","tahun":2018,"sumber":"APBD Prov.","ketua":"Khambali","hp":"0852 9015 5137","sk":"ADA","ket":"","skUrl":"https://drive.google.com/drive/u/3/folders/1-zq9ONpoBS5zEQGkASpW806MhTN7NxDP"},{"no":5,"kab":"KLATEN","tanggal":"2017-09-24","tahun":2018,"sumber":"APBD Prov.","ketua":"Edy subagyo","hp":"0812 2981 3446","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/108t-FX0B-6Qg7lgTpPyv3Q95PUD6QomZ/view?usp=drive_link"},{"no":6,"kab":"BOYOLALI","tanggal":"2019-04-15","tahun":2018,"sumber":"APBD Prov.","ketua":"Dono Krismanto","hp":"0821 6851 5458  ","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1dNUaSCj3KrciW2LKz1BqteJ7IKJoflI5/view?usp=drive_link"},{"no":7,"kab":"KOTA SURAKARTA","tanggal":"2019-08-01","tahun":2018,"sumber":"APBD Prov.","ketua":"Misbahul","hp":"0821 3536 3792","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-kncDK7td8nJC5nNyjPeioIzplgehu7A/view?usp=drive_link"},{"no":8,"kab":"JEPARA","tanggal":"2019-07-12","tahun":2019,"sumber":"APBD Prov.","ketua":"Zulikhan","hp":"","sk":"","ket":"Almarhum","skUrl":""},{"no":9,"kab":"GROBOGAN","tanggal":"2019-07-11","tahun":2019,"sumber":"APBD Prov.","ketua":"Budi Hariyanto","hp":"0812 2985 1981","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-Yr3rBeG9LDLoR2wx43zhulss5d7IC2I/view?usp=drive_link"},{"no":10,"kab":"WONOGIRI","tanggal":"2018-03-27","tahun":2018,"sumber":"APBD Prov.","ketua":"Simun","hp":"0823 1477 4567","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-cC_4EiLmszzjhHacCbH6LjEbRk0Ro2S/view?usp=drive_link"},{"no":11,"kab":"MAGELANG","tanggal":"2019-03-04","tahun":2019,"sumber":"APBD Prov.","ketua":"Marsono","hp":"","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/10AYZN77HRner3fUeDddpNMOcccDEeT9f/view?usp=drive_link"},{"no":12,"kab":"TEMANGGUNG","tanggal":"2020-10-20","tahun":2020,"sumber":"APBD Prov.","ketua":"Nanang ariyanto","hp":"0895 4213 08514","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/10HDuRrhYHpg2lz3uQjPwvPQNEeL1bJ_F/view?usp=drive_link"},{"no":13,"kab":"PEKALONGAN","tanggal":"2021-05-27","tahun":2021,"sumber":"APBD Prov.","ketua":"Amanah","hp":"0858 6916 3655","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/10MOa9SzloVMzXAfHpH9ufuAXTYJESlT5/view?usp=drive_link"},{"no":14,"kab":"SUKOHARJO","tanggal":"2021-11-01","tahun":2021,"sumber":"APBD Prov.","ketua":"Sutrisno","hp":"0819 3169 1833","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-kL52IaDfk7F50Lt9s5ka3IoTHL9vR7O/view?usp=drive_link"},{"no":15,"kab":"SEMARANG","tanggal":"2022-07-14","tahun":2022,"sumber":"APBD Prov.","ketua":"Ari Triono","hp":"0888 0819 5948","sk":"","ket":"","skUrl":""},{"no":16,"kab":"DEMAK","tanggal":"2022-06-14","tahun":2022,"sumber":"APBD Prov.","ketua":"Nur Asrofi","hp":"0852 4634 3220","sk":"","ket":"","skUrl":""},{"no":17,"kab":"PATI","tanggal":"2023-07-18","tahun":2023,"sumber":"APBD Prov.","ketua":"Dimas R Abdillah","hp":"0822 4282 2245","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1064uxCO_IZRIqm88RB2_c-it6StsYuwi/view?usp=drive_link"},{"no":18,"kab":"KEBUMEN","tanggal":"2023-09-22","tahun":2023,"sumber":"APBD Prov.","ketua":"Teguh","hp":"0819 3807 7770","sk":"ADA","ket":"","skUrl":"https://drive.google.com/drive/u/3/folders/10-DRgNA899NsDnlgCgXrqIPlMdszezjd"},{"no":19,"kab":"PURBALINGGA","tanggal":"2023-05-30","tahun":2023,"sumber":"APBD Prov.","ketua":"Yuli Nuryanto","hp":"0813 2509 9642","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/10E9PbMNmNb5a5c9O8-qvE5Hd4285d6vC/view?usp=drive_link"},{"no":20,"kab":"BANJARNEGARA","tanggal":"2024-03-26","tahun":2024,"sumber":"APBD Prov.","ketua":"Bayu Setyo","hp":"0896 9225 3318","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1RvkghnRGT_nnE3VPxo81v05Dso8JcFoX/view?usp=drive_link"},{"no":21,"kab":"CILACAP","tanggal":"2024-06-21","tahun":2024,"sumber":"APBD Prov.","ketua":"Sugeng Paijo","hp":"","sk":"ADA","ket":"","skUrl":"https://drive.google.com/file/d/1-y_T5E6gG8SIUNAWvAljoTOG5Pmoty_j/view?usp=drive_link"},{"no":22,"kab":"PURWOREJO","tanggal":"2024-06-25","tahun":2024,"sumber":"APBD Prov.","ketua":"Yusra","hp":"085713727620","sk":"ADA","ket":"","skUrl":""},{"no":23,"kab":"KOTA SEMARANG","tanggal":"2022-06-14","tahun":2022,"sumber":"APBD Kab/Kota","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":24,"kab":"PEMALANG","tanggal":"2024-11-05","tahun":2024,"sumber":"APBD Prov.","ketua":"Wargono","hp":"087711575474 ","sk":"","ket":"","skUrl":""},{"no":25,"kab":"BATANG","tanggal":"2025-02-20","tahun":2025,"sumber":"APBD Prov.","ketua":"Subadi","hp":"081325179600","sk":"","ket":"","skUrl":""},{"no":26,"kab":"BLORA","tanggal":"2025-04-17","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":27,"kab":"KOTA SALATIGA","tanggal":"2025-05-20","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":28,"kab":"TEGAL","tanggal":"2025-08-12","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":29,"kab":"KOTA TEGAL","tanggal":"2025-08-12","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":30,"kab":"WONOSOBO","tanggal":"2025-09-16","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":31,"kab":"KENDAL","tanggal":"2025-10-06","tahun":2025,"sumber":"Kolaborasi","ketua":"Agus setyawan","hp":"085641686006","sk":"","ket":"","skUrl":""},{"no":32,"kab":"KOTA PEKALONGAN","tanggal":"2025-11-18","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":33,"kab":"KOTA MAGELANG","tanggal":"2025-11-20","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":34,"kab":"BREBES","tanggal":"2025-12-08","tahun":2025,"sumber":"Kolaborasi","ketua":"","hp":"","sk":"","ket":"","skUrl":""},{"no":35,"kab":"BANYUMAS","tanggal":"2025-12-12","tahun":2025,"sumber":"Kolaborasi","ketua":"Sri Diastuti (Bina Akses)","hp":"","sk":"","ket":"","skUrl":""}];
-let lidiYearChart=null,lidiYearChartModal=null,lidiSortKey="no",lidiSortDir="asc";
-if(!LIDI_DATA.some(x=>n(x.kab).includes("prov")&&(n(x.kab).includes("jateng")||n(x.kab).includes("jawa tengah")))) LIDI_DATA.push({no:36,kab:"PROV. JAWA TENGAH",tanggal:"",tahun:"",sumber:"",ketua:"",hp:"",sk:"",ket:"",skUrl:""});
+let lidiYearChart=null,lidiYearChartModal=null,lidiSortKey="no",lidiSortDir="asc",lidiCurrentPage=1,lidiPageSize=10;
+const LIDI_PROV_FALLBACK={no:1,kab:"PROV. JATENG",tanggal:"26 Juli 2017",tahun:2017,sumber:"APBD Prov.",ketua:"Edy Supriyanto",hp:"0822-6503-4295",sk:"ADA",ket:"",skUrl:""};
+function isLidiProvName(v){const t=n(v).replace(/\s+/g," ").trim();return /^prov\.?\s*(jateng|jawa tengah)$/.test(t)||/^provinsi\s+jawa tengah$/.test(t);}
+if(!LIDI_DATA.some(x=>isLidiProvName(x.kab))){
+  LIDI_DATA=LIDI_DATA.map((x,i)=>({...x,no:i+2}));
+  LIDI_DATA.unshift({...LIDI_PROV_FALLBACK});
+}
 
 function lidiFormatDate(v){
   if(!v) return "—";
@@ -1292,7 +1297,7 @@ function loadLidiOnline(done){
       const headers=raw[hi].map(v=>String(v??"").trim());
       const find=(...patterns)=>lidiColIndex(headers,patterns);
       let noI=find(/^no$/,/^no\.?$/); if(noI<0) noI=0;
-      let kabI=find(/^kabupaten\/?[\\n ]?kota$/,/kabupaten.*kota/); if(kabI<0) kabI=1;
+      let kabI=find(/^kabupaten\/? *kota$/,/kabupaten.*kota/); if(kabI<0) kabI=1;
       let dateI=find(/tanggal pembentukan/); if(dateI<0) dateI=2;
       let yearI=find(/tahun pembentukan/); if(yearI<0) yearI=3;
       let sumberI=find(/sumber.*dana/,/sumber/); if(sumberI<0) sumberI=4;
@@ -1300,39 +1305,40 @@ function loadLidiOnline(done){
       let hpI=find(/nomer hp|nomor hp|no hp|hp/); if(hpI<0) hpI=6;
       let skI=find(/^sk$/); if(skI<0) skI=7;
       let ketI=find(/^ket$|keterangan/); if(ketI<0) ketI=8;
+      const fallbackList=Array.isArray(LIDI_DATA)?LIDI_DATA:[];
       const out=[];
-      const isProvName = v => { const t=n(v).replace(/\s+/g,' ').trim(); return /^prov\.?\s*(jateng|jawa tengah)$/.test(t) || /^provinsi\s+jawa tengah$/.test(t); };
       for(let i=hi+1;i<raw.length;i++){
         const r=raw[i]||[];
-        let kab=String(r[kabI]??"").trim();
-        if(!kab){
-          const provCell=r.map(v=>String(v??"").trim()).find(v=>isProvName(v));
-          if(provCell) kab=provCell;
-        }
+        // Baca ketat dari kolom Kabupaten/Kota (jangan memindai kolom bantu dropdown L)
+        const kab=String(r[kabI]??"").trim();
         if(!kab) continue;
         const no=Number(r[noI]);
-        const rowNo=Number.isFinite(no)?no:out.length+1;
-        const tahun=Number(r[yearI]);
+        const rowNo=Number.isFinite(no)&&no>0?no:out.length+1;
+        const tahunRaw=String(r[yearI]??"").trim();
+        const tahunNum=Number(tahunRaw);
         const sourceSk=String(r[skI]??"").trim();
-        const fallbackRow=(Array.isArray(LIDI_DATA)?LIDI_DATA:[]).find(x=>Number(x.no)===rowNo || (n(x.kab)===n(kab)&&String(x.tahun)===String(tahun)));
-        out.push({no:rowNo,kab,tanggal:lidiDateFromValue(r[dateI]),tahun:Number.isFinite(tahun)?tahun:((fallbackRow&&fallbackRow.tahun)||""),sumber:String(r[sumberI]??"").trim(),ketua:String(r[ketuaI]??"").trim(),hp:String(r[hpI]??"").trim(),sk:sourceSk,ket:String(r[ketI]??"").trim(),skUrl:fallbackRow?.skUrl||(sourceSk.startsWith("http://")||sourceSk.startsWith("https://")?sourceSk:"")});
+        // Cocokkan fallback berdasarkan nama wilayah (bukan nomor baris agar tautan SK tidak meleset)
+        const fallbackRow=fallbackList.find(x=>n(x.kab)===n(kab) || (isLidiProvName(x.kab)&&isLidiProvName(kab)));
+        out.push({
+          no:rowNo,
+          kab,
+          tanggal:lidiDateFromValue(r[dateI]),
+          tahun:Number.isFinite(tahunNum)&&tahunNum>1900?tahunNum:((fallbackRow&&fallbackRow.tahun)||""),
+          sumber:String(r[sumberI]??"").trim(),
+          ketua:String(r[ketuaI]??"").trim(),
+          hp:String(r[hpI]??"").trim(),
+          sk:sourceSk,
+          ket:String(r[ketI]??"").trim(),
+          skUrl:(sourceSk.startsWith("http://")||sourceSk.startsWith("https://"))?sourceSk:(fallbackRow?.skUrl||"")
+        });
       }
-      // Baca ulang baris Provinsi Jawa Tengah langsung dari baris sumber.
-      // Ini menangani kasus label provinsi berada di sel yang sama/berbeda dari
-      // kolom Kabupaten/Kota tanpa membuat nilai baru secara manual.
-      const provIndex=raw.findIndex((r,idx)=>idx>hi && (r||[]).some(v=>isProvName(v)));
-      if(provIndex>=0){
-        const r=raw[provIndex]||[];
-        const prov=out.find(x=>isProvName(x.kab));
-        const pv={no:Number(r[noI])||36,kab:String(r[kabI]??'').trim()||r.map(v=>String(v??'').trim()).find(isProvName)||'PROV. JAWA TENGAH',tanggal:lidiDateFromValue(r[dateI]),tahun:Number(r[yearI])||'',sumber:String(r[sumberI]??'').trim(),ketua:String(r[ketuaI]??'').trim(),hp:String(r[hpI]??'').trim(),sk:String(r[skI]??'').trim(),ket:String(r[ketI]??'').trim(),skUrl:''};
-        if(prov){for(const k of Object.keys(pv)){if(k!=='kab' && String(pv[k]??'').trim()!=='')prov[k]=pv[k];}} else out.push(pv);
-      }
-      if(!out.some(x=>isProvName(x.kab))){
-        const provider=(Array.isArray(LIDI_DATA)?LIDI_DATA:[]).find(x=>isProvName(x.kab));
-        if(provider) out.push({...provider,no:provider.no||36});
+      // Hanya tambahkan cadangan PROV. JATENG bila benar-benar tidak ada di data live
+      if(!out.some(x=>isLidiProvName(x.kab))){
+        out.unshift({...LIDI_PROV_FALLBACK});
       }
       if(out.length<1) throw new Error("Data INPUT DATA LIDI kosong");
       LIDI_DATA=out; lidiRemoteLoaded=true; window.__lidiLoading=false;
+      if($("lidiTotal")) $("lidiTotal").textContent=fmt(LIDI_DATA.length);
       if($("connection")){ $("connection").className="connection ok"; $("connection").textContent="● Data Google Sheets terhubung"; }
       if($("lidiUpdate")) $("lidiUpdate").textContent="Data terbaru dari Google Sheets";
       done?.(true);
@@ -1343,12 +1349,24 @@ function loadLidiOnline(done){
 function initLidiTableFilters(){
   const kab=$("lidiTableKab"), year=$("lidiTableYear"), search=$("lidiTableSearch");
   if(!kab||!year||!search)return;
-  const kabs=[...new Set(LIDI_DATA.map(x=>String(x.kab||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"id"));
+  const curKab=kab.value, curYear=year.value;
+  const kabs=[...new Set(LIDI_DATA.map(x=>String(x.kab||"").trim()).filter(Boolean))].sort((a,b)=>{
+    const ap=isLidiProvName(a)?0:1, bp=isLidiProvName(b)?0:1;
+    return ap!==bp ? ap-bp : a.localeCompare(b,"id");
+  });
   const years=[...new Set(LIDI_DATA.map(x=>Number(x.tahun)).filter(Boolean))].sort((a,b)=>b-a);
-  kab.innerHTML='<option value="">Semua Kabupaten/Kota</option>'+kabs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  kab.innerHTML='<option value="">Semua Wilayah</option>'+kabs.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
   year.innerHTML='<option value="">Semua Tahun Pembentukan</option>'+years.map(x=>`<option value="${x}">${x}</option>`).join('');
-  const rerender=()=>renderLidiTable();
+  if(curKab) kab.value=curKab;
+  if(curYear) year.value=curYear;
+  const rerender=()=>{lidiCurrentPage=1;renderLidiTable();};
   kab.onchange=rerender; year.onchange=rerender; search.oninput=rerender;
+  const ps=$("lidiPageSize");
+  if(ps) ps.onchange=()=>{lidiPageSize=ps.value==="ALL"?"ALL":(Number(ps.value)||10);lidiCurrentPage=1;renderLidiTable();};
+  const prev=$("lidiPrevBtn"), next=$("lidiNextBtn"), reset=$("lidiResetBtn");
+  if(prev) prev.onclick=()=>{if(lidiCurrentPage>1){lidiCurrentPage--;renderLidiTable();}};
+  if(next) next.onclick=()=>{lidiCurrentPage++;renderLidiTable();};
+  if(reset) reset.onclick=()=>{search.value="";kab.value="";year.value="";lidiCurrentPage=1;renderLidiTable();};
 }
 
 function getFilteredLidiRows(){
@@ -1376,18 +1394,40 @@ function renderLidiTable(){
     const cmp=typeof av==="number" ? av-bv : av.localeCompare(bv,"id",{numeric:true,sensitivity:"base"});
     return lidiSortDir==="asc"?cmp:-cmp;
   });
+  const totalFiltered=rows.length;
+  const perPage=lidiPageSize==="ALL"?Math.max(1,totalFiltered):(Number(lidiPageSize)||10);
+  const totalPages=Math.max(1,Math.ceil(totalFiltered/perPage));
+  if(lidiCurrentPage>totalPages) lidiCurrentPage=totalPages;
+  if(lidiCurrentPage<1) lidiCurrentPage=1;
+  const startIdx=(lidiCurrentPage-1)*perPage;
+  const pageRows=lidiPageSize==="ALL"?rows:rows.slice(startIdx,startIdx+perPage);
+
   const th=(label,key)=>`<button type="button" class="table-sort-btn" data-lidi-sort="${key}">${esc(label)} <span>${lidiSortKey===key?(lidiSortDir==="asc"?"▲":"▼"):"↕"}</span></button>`;
   table.querySelector("thead").innerHTML=`<tr>
-    <th>${th("No","no")}</th><th>${th("Kabupaten/Kota","kab")}</th><th>${th("Tanggal Pembentukan","tanggal")}</th><th>${th("Tahun","tahun")}</th>
+    <th>${th("No","no")}</th><th>${th("Wilayah","kab")}</th><th>${th("Tanggal Pembentukan","tanggal")}</th><th>${th("Tahun","tahun")}</th>
     <th>${th("Sumber Dana","sumber")}</th><th>${th("Ketua","ketua")}</th><th>${th("Nomor HP","hp")}</th><th>${th("SK","sk")}</th><th>${th("Ket.","ket")}</th>
   </tr>`;
-  table.querySelector("tbody").innerHTML=rows.map(r=>`<tr>
-    <td>${esc(r.no)}</td><td>${esc(r.kab)}</td><td>${esc(lidiFormatDate(r.tanggal))}</td><td>${esc(r.tahun)}</td>
-    <td>${esc(r.sumber||"—")}</td><td>${esc(r.ketua||"—")}</td><td>${esc(r.hp||"—")}</td>
-    <td>${r.skUrl?`<a class="lidi-sk-link" href="${esc(r.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK ↗</a>`:(r.sk?esc(r.sk):"—")}</td>
-    <td>${esc(r.ket||"—")}</td>
-  </tr>`).join("");
-  if($("lidiInfo"))$("lidiInfo").textContent=`Menampilkan ${fmt(rows.length)} dari ${fmt(LIDI_DATA.length)} data unit LIDI Kabupaten/Kota`;
+  table.querySelector("tbody").innerHTML=pageRows.length
+    ? pageRows.map(r=>{
+        const cls=isLidiProvName(r.kab)?' class="lidi-prov-row"':'';
+        const skCell=r.skUrl
+          ? `<a class="lidi-sk-link" href="${esc(r.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK ↗</a>`
+          : (r.sk?`<span class="lidi-sk-badge">${esc(r.sk)}</span>`:"—");
+        return `<tr${cls}>
+          <td>${esc(r.no)}</td><td>${esc(r.kab)}</td><td>${esc(lidiFormatDate(r.tanggal))}</td><td>${esc(r.tahun||"—")}</td>
+          <td>${esc(r.sumber||"—")}</td><td>${esc(r.ketua||"—")}</td><td>${esc(r.hp||"—")}</td>
+          <td>${skCell}</td><td>${esc(r.ket||"—")}</td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="9">Tidak ada data Unit LIDI yang sesuai filter.</td></tr>`;
+
+  if($("lidiInfo")){
+    if(totalFiltered===0) $("lidiInfo").textContent=`Menampilkan 0 dari ${fmt(LIDI_DATA.length)} unit LIDI`;
+    else $("lidiInfo").textContent=`Menampilkan ${fmt(startIdx+1)}–${fmt(startIdx+pageRows.length)} dari ${fmt(totalFiltered)} unit LIDI (${fmt(LIDI_DATA.length)} total: Provinsi + Kab/Kota)`;
+  }
+  if($("lidiPageIndicator")) $("lidiPageIndicator").textContent=`Halaman ${lidiCurrentPage} dari ${totalPages}`;
+  if($("lidiPrevBtn")) $("lidiPrevBtn").disabled=lidiCurrentPage<=1;
+  if($("lidiNextBtn")) $("lidiNextBtn").disabled=lidiCurrentPage>=totalPages;
 }
 
 
@@ -1433,7 +1473,6 @@ function renderLidi(){
   renderLidiTable();
   renderLidiYearChart();
   setTimeout(()=>renderLidiYearChart(),120);
-  if($('lidiInfo')) $('lidiInfo').textContent=`Menampilkan ${fmt(LIDI_DATA.length)} data unit LIDI Kabupaten/Kota`;
 }
 
 function openLidiYearModal(){
@@ -2162,7 +2201,7 @@ if($("sortEWSKabChartAll"))$("sortEWSKabChartAll").onchange=renderEWSKabModalCha
 // Modal controls are declared after app.js in index.html; use delegated events so
 // sorting works both locally and on GitHub Pages.
 document.addEventListener("click",function(e){
-  const lidiSort=e.target.closest?.("[data-lidi-sort]"); if(lidiSort){const k=lidiSort.dataset.lidiSort; if(lidiSortKey===k)lidiSortDir=lidiSortDir==="asc"?"desc":"asc"; else{lidiSortKey=k;lidiSortDir="asc";} renderLidiTable(); return;}
+  const lidiSort=e.target.closest?.("[data-lidi-sort]"); if(lidiSort){const k=lidiSort.dataset.lidiSort; if(lidiSortKey===k)lidiSortDir=lidiSortDir==="asc"?"desc":"asc"; else{lidiSortKey=k;lidiSortDir="asc";} lidiCurrentPage=1; renderLidiTable(); return;}
   const sort=e.target.closest?.("[data-dok-sort]"); if(sort){const k=sort.dataset.dokSort; if(docSortKey===k)docSortDir=docSortDir==='asc'?'desc':'asc'; else{docSortKey=k;docSortDir='asc';} docCurrentPage=1; renderDokumenTable(); return;}
 });
 document.addEventListener("change", function(e){
