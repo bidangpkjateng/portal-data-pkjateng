@@ -2514,13 +2514,30 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 (function initTrafficCounter() {
   const SESSION_KEY = 'pk_visit_session';
   const VISITOR_KEY = 'pk_visitor_seen';
-  const GEO_KEY = 'pk_geo_v1';
+  const GEO_KEY = 'pk_geo_v2';
   const GEO_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari
   const MOD_KEY_PREFIX = 'pk_mod_seen_';
   const VALID_MODS = new Set(['dashboard', 'destana', 'ews', 'lidi', 'dokumen', 'spab', 'peta', 'edukasi']);
+  // Bounding box 4 Kota di Jateng yang namanya kembar dengan Kabupaten
+  const KOTA_BOUNDS = {
+    'SEMARANG': { lat: [-7.1151, -6.9464], lon: [110.2718, 110.5019], label: 'KOTA SEMARANG' },
+    'MAGELANG': { lat: [-7.5076, -7.4377], lon: [110.2015, 110.2380], label: 'KOTA MAGELANG' },
+    'TEGAL': { lat: [-6.8985, -6.8402], lon: [109.0764, 109.1617], label: 'KOTA TEGAL' },
+    'PEKALONGAN': { lat: [-6.9338, -6.8506], lon: [109.6522, 109.7109], label: 'KOTA PEKALONGAN' }
+  };
+  const JATENG_NAMES = new Set([
+    'CILACAP','BANYUMAS','PURBALINGGA','BANJARNEGARA','KEBUMEN','PURWOREJO','WONOSOBO',
+    'MAGELANG','BOYOLALI','KLATEN','SUKOHARJO','WONOGIRI','KARANGANYAR','SRAGEN',
+    'GROBOGAN','BLORA','REMBANG','PATI','KUDUS','JEPARA','DEMAK','SEMARANG',
+    'TEMANGGUNG','KENDAL','BATANG','PEKALONGAN','PEMALANG','TEGAL','BREBES',
+    'KOTA MAGELANG','KOTA SURAKARTA','KOTA SALATIGA','KOTA SEMARANG','KOTA PEKALONGAN','KOTA TEGAL'
+  ]);
   let requested = false;
   let tmChart = null;
   let tmLoading = false;
+  let tmLastCities = [];
+  let tmLastCitiesTotal = 0;
+  let tmShowAllCities = false;
 
   function safeGet(storage, key) {
     try { return storage.getItem(key); } catch (_) { return null; }
@@ -2555,6 +2572,38 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     }
   }
 
+  function normalizeCityLabel(rawName, lat, lon) {
+    let s = String(rawName || '').replace(/\s+/g, ' ').trim();
+    if (!s) return 'Tidak terdeteksi';
+    const low = s.toLowerCase();
+    if (low === 'tidak terdeteksi') return 'Tidak terdeteksi';
+    if (low === 'lainnya') return 'Lainnya';
+
+    if (/^(kabupaten|kab\.?)\s+/i.test(s)) {
+      return s.replace(/^(kabupaten|kab\.?)\s+/i, '').trim().toUpperCase();
+    }
+    s = s.replace(/\s+regency$/i, '').trim();
+    if (/^kota\s+/i.test(s)) {
+      return 'KOTA ' + s.replace(/^kota\s+/i, '').trim().toUpperCase();
+    }
+    if (/\s+city$/i.test(s)) {
+      return 'KOTA ' + s.replace(/\s+city$/i, '').trim().toUpperCase();
+    }
+    const up = s.toUpperCase();
+    if (up === 'SURAKARTA' || up === 'SOLO') return 'KOTA SURAKARTA';
+    if (up === 'SALATIGA') return 'KOTA SALATIGA';
+
+    // Bedakan 4 nama kembar (Semarang, Magelang, Tegal, Pekalongan) memakai koordinat IP jika tersedia
+    const b = KOTA_BOUNDS[up];
+    const la = Number(lat), lo = Number(lon);
+    if (b && Number.isFinite(la) && Number.isFinite(lo)) {
+      if (la >= b.lat[0] && la <= b.lat[1] && lo >= b.lon[0] && lo <= b.lon[1]) {
+        return b.label;
+      }
+    }
+    return up;
+  }
+
   function resolveGeo() {
     const cached = getCachedGeo();
     if (cached) return Promise.resolve(cached);
@@ -2565,15 +2614,16 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => { try { controller.abort(); } catch (_) {} }, 3500) : null;
 
-    return fetch('https://ipwho.is/?fields=success,city,region,country_code', {
+    return fetch('https://ipwho.is/?fields=success,city,region,country_code,latitude,longitude', {
       cache: 'no-store',
       signal: controller ? controller.signal : undefined
     })
       .then(res => (res.ok ? res.json() : null))
       .then(d => {
         if (d && d.success && d.city) {
+          const cityLabel = normalizeCityLabel(d.city, d.latitude, d.longitude).slice(0, 45);
           const geo = {
-            city: String(d.city).trim().slice(0, 45),
+            city: cityLabel,
             region: String(d.region || '').trim().slice(0, 40)
           };
           safeSet(localStorage, GEO_KEY, JSON.stringify({ ...geo, ts: Date.now() }));
@@ -2643,9 +2693,60 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     trackModuleVisit(activePage);
   }
 
-  function isJatengRegion(region) {
+  function isJatengRegion(region, cityName) {
+    const c = String(cityName || '').trim().toUpperCase();
+    if (JATENG_NAMES.has(c)) return true;
     const r = String(region || '').toLowerCase();
     return r.includes('jawa tengah') || r.includes('central java');
+  }
+
+  function renderCitiesList() {
+    const citiesEl = $('tmCitiesList');
+    const titleEl = $('tmCitiesTitle');
+    const toggleBtn = $('tmCitiesToggle');
+    if (!citiesEl) return;
+
+    const all = tmLastCities;
+    const totalC = tmLastCitiesTotal;
+    if (!all.length) {
+      citiesEl.classList.remove('is-expanded');
+      citiesEl.innerHTML = '<div class="traffic-empty">Belum ada data wilayah tercatat. Data akan terisi otomatis saat ada kunjungan baru.</div>';
+      if (titleEl) titleEl.textContent = 'Top 10 Kota / Wilayah';
+      if (toggleBtn) toggleBtn.hidden = true;
+      return;
+    }
+
+    const shown = tmShowAllCities ? all : all.slice(0, 10);
+    citiesEl.classList.toggle('is-expanded', tmShowAllCities && all.length > 10);
+    if (titleEl) {
+      titleEl.textContent = tmShowAllCities ? `Semua Kota / Wilayah (${fmt(all.length)})` : 'Top 10 Kota / Wilayah';
+    }
+    const maxC = Math.max(...all.map(x => Number(x.count) || 0), 1);
+    citiesEl.innerHTML = shown.map(c => {
+      const cnt = Number(c.count) || 0;
+      const pct = totalC ? (cnt / totalC * 100) : 0;
+      const width = Math.max(4, cnt / maxC * 100);
+      let tag = '';
+      if (c.name === 'Tidak terdeteksi') tag = '<span class="traffic-tag na">N/A</span>';
+      else if (c.name !== 'Lainnya' && isJatengRegion(c.region, c.name)) tag = '<span class="traffic-tag">Jateng</span>';
+      else if (c.name !== 'Lainnya' && c.region && c.region.toLowerCase() !== 'java') tag = `<span class="traffic-tag out">${esc(c.region)}</span>`;
+      return `<div class="traffic-bar-row">
+        <div class="traffic-bar-meta">
+          <span class="traffic-bar-name" title="${esc(c.name)}">${esc(c.name)} ${tag}</span>
+          <span class="traffic-bar-val">${fmt(cnt)} · ${pct.toFixed(0)}%</span>
+        </div>
+        <div class="traffic-bar-track"><i style="width:${width}%"></i></div>
+      </div>`;
+    }).join('');
+
+    if (toggleBtn) {
+      if (all.length > 10) {
+        toggleBtn.hidden = false;
+        toggleBtn.textContent = tmShowAllCities ? 'Tampilkan 10 teratas ↑' : `Lihat semua (${fmt(all.length)} wilayah) ↓`;
+      } else {
+        toggleBtn.hidden = true;
+      }
+    }
   }
 
   function formatShortDate(iso) {
@@ -2699,33 +2800,25 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       });
     }
 
-    // 2. Top 10 Kota / Wilayah
-    const citiesEl = $('tmCitiesList');
-    if (citiesEl) {
-      const cities = (Array.isArray(data.cities) ? data.cities : []).slice(0, 10);
-      const totalC = Number(data.citiesTotal) || cities.reduce((a, x) => a + (Number(x.count) || 0), 0);
-      if (!cities.length) {
-        citiesEl.innerHTML = '<div class="traffic-empty">Belum ada data wilayah tercatat. Data akan terisi otomatis saat ada kunjungan baru.</div>';
+    // 2. Kota / Wilayah (normalisasi + gabungkan duplikat, Top 10 atau Lihat semua)
+    const rawCities = Array.isArray(data.cities) ? data.cities : [];
+    const mergedMap = new Map();
+    rawCities.forEach(item => {
+      const cnt = Number(item.count) || 0;
+      if (cnt <= 0) return;
+      const name = normalizeCityLabel(item.name);
+      const reg = String(item.region || '');
+      const prev = mergedMap.get(name);
+      if (!prev) {
+        mergedMap.set(name, { name, region: reg, count: cnt });
       } else {
-        const maxC = Math.max(...cities.map(x => Number(x.count) || 0), 1);
-        citiesEl.innerHTML = cities.map(c => {
-          const cnt = Number(c.count) || 0;
-          const pct = totalC ? (cnt / totalC * 100) : 0;
-          const width = Math.max(4, cnt / maxC * 100);
-          let tag = '';
-          if (c.name === 'Tidak terdeteksi') tag = '<span class="traffic-tag na">N/A</span>';
-          else if (c.name !== 'Lainnya' && isJatengRegion(c.region)) tag = '<span class="traffic-tag">Jateng</span>';
-          else if (c.name !== 'Lainnya' && c.region) tag = `<span class="traffic-tag out">${esc(c.region)}</span>`;
-          return `<div class="traffic-bar-row">
-            <div class="traffic-bar-meta">
-              <span class="traffic-bar-name" title="${esc(c.name)}">${esc(c.name)} ${tag}</span>
-              <span class="traffic-bar-val">${fmt(cnt)} · ${pct.toFixed(0)}%</span>
-            </div>
-            <div class="traffic-bar-track"><i style="width:${width}%"></i></div>
-          </div>`;
-        }).join('');
+        prev.count += cnt;
+        if ((!prev.region || prev.region === 'Java') && reg) prev.region = reg;
       }
-    }
+    });
+    tmLastCities = Array.from(mergedMap.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'id'));
+    tmLastCitiesTotal = Number(data.citiesTotal) || tmLastCities.reduce((a, x) => a + x.count, 0);
+    renderCitiesList();
 
     // 3. Modul Terpopuler
     const modEl = $('tmModulesList');
@@ -2813,6 +2906,13 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const box = $('trafficBox');
     const modal = $('trafficModal');
     const closeBtn = $('closeTrafficModal');
+    const toggleBtn = $('tmCitiesToggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        tmShowAllCities = !tmShowAllCities;
+        renderCitiesList();
+      });
+    }
     if (box) {
       box.addEventListener('click', openTrafficModal);
       box.addEventListener('keydown', e => {
