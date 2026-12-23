@@ -2181,7 +2181,7 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     [300,900,1800,3000].forEach(ms=>setTimeout(()=>{if($('dashboard')?.classList.contains('active'))renderDashboard();},ms));
   }
 
-function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});try{window.trackModuleVisit?.(p);}catch(_){}document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}}
+function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});try{window.trackModuleVisit?.(p);}catch(_){}document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}if(p==="peta"){window.initPetaPage?.();}}
 function toast(x){let t=$("toast");if(!t)return;t.textContent=x;t.style.display="block";setTimeout(()=>t.style.display="none",4500)}
 
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.page));
@@ -2939,4 +2939,486 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     bindTrafficModal();
     loadTraffic();
   }
+})();
+
+// ==========================================
+// MODUL PETA KEBENCANAAN (GALERI PETA KRB)
+// Sumber otomatis: Google Drive via Code.gs (?action=maps)
+// ==========================================
+(function initPetaModule() {
+  const CACHE_KEY = 'pk_maps_cache_v1';
+  const CACHE_TTL = 10 * 60 * 1000; // 10 menit
+  const BATCH_SIZE = 18;
+
+  let allItems = [];
+  let allCategories = [];
+  let allPackages = [];
+  let filteredItems = [];
+  let activeCat = 'ALL';
+  let viewMode = 'grid';
+  let visibleCount = BATCH_SIZE;
+  let loaded = false;
+  let loading = false;
+  let bound = false;
+  let modalIdx = -1;
+
+  function driveThumbUrl(id, size) {
+    return `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${size || 640}`;
+  }
+  function driveDownloadUrl(id) {
+    return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
+  }
+  function driveViewUrl(id) {
+    return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+  }
+  function drivePreviewUrl(id) {
+    return `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+  }
+  function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b <= 0) return '';
+    if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+  }
+  function setStatus(ok, msg) {
+    const el = $('petaConnection');
+    if (!el) return;
+    el.className = 'doc-source-pill ' + (ok === true ? 'ok' : ok === false ? 'bad' : '');
+    el.textContent = '● ' + msg;
+    el.style.color = ok === true ? '#167346' : ok === false ? '#b42318' : '#64748b';
+  }
+  function catClass(cat) {
+    const c = String(cat || '').toUpperCase().replace(/[^A-Z]/g, '');
+    return ['BAHAYA', 'KERENTANAN', 'KAPASITAS', 'MULTIRISIKO', 'RISIKO'].includes(c) ? `cat-${c}` : 'cat-UMUM';
+  }
+
+  function showSkeletons() {
+    const grid = $('petaGrid');
+    const tbl = $('petaTablePanel');
+    if (tbl) tbl.hidden = true;
+    if (!grid) return;
+    grid.hidden = false;
+    grid.innerHTML = Array.from({ length: 6 }, () => `
+      <div class="peta-skel-card">
+        <div class="peta-skel-thumb"></div>
+        <div class="peta-skel-lines">
+          <span class="rank-skel" style="width:78%;height:14px"></span>
+          <span class="rank-skel" style="width:45%;height:11px"></span>
+        </div>
+      </div>`).join('');
+  }
+
+  function updateKpis() {
+    const byCat = {};
+    allItems.forEach(it => { byCat[it.category] = (byCat[it.category] || 0) + 1; });
+    if ($('petaStatTotal')) $('petaStatTotal').textContent = fmt(allItems.length);
+    if ($('petaStatBahaya')) $('petaStatBahaya').textContent = fmt(byCat.BAHAYA || 0);
+    if ($('petaStatKerentanan')) $('petaStatKerentanan').textContent = fmt(byCat.KERENTANAN || 0);
+    if ($('petaStatRisiko')) $('petaStatRisiko').textContent = fmt(byCat.RISIKO || 0);
+    if ($('petaStatLain')) $('petaStatLain').textContent = fmt((byCat.KAPASITAS || 0) + (byCat.MULTIRISIKO || 0));
+
+    document.querySelectorAll('#petaKpis .peta-kpi').forEach(btn => {
+      const c = btn.getAttribute('data-peta-cat');
+      const isAct = (c === activeCat) || (c === 'KAPASITAS' && activeCat === 'MULTIRISIKO');
+      btn.classList.toggle('active', isAct);
+    });
+  }
+
+  function renderTabs() {
+    const el = $('petaTabs');
+    if (!el) return;
+    const tabs = [{ key: 'ALL', label: 'Semua', count: allItems.length }].concat(allCategories);
+    el.innerHTML = tabs.map(t =>
+      `<button type="button" class="peta-tab${activeCat === t.key ? ' active' : ''}" data-peta-tab="${esc(t.key)}" role="tab" aria-selected="${activeCat === t.key}">${esc(t.label)} <span>${fmt(t.count)}</span></button>`
+    ).join('');
+  }
+
+  function populateHazardFilter() {
+    const sel = $('petaHazardFilter');
+    if (!sel) return;
+    const cur = sel.value;
+    const hazards = [...new Set(allItems.map(x => String(x.hazard || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, 'id'));
+    const hasGunung = hazards.some(h => /letusan gunung api/i.test(h));
+    let html = '<option value="">Semua Jenis Ancaman</option>';
+    if (hasGunung) html += '<option value="__GROUP_GUNUNGAPI__">Semua Letusan Gunung Api (8)</option>';
+    html += hazards.map(h => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+    sel.innerHTML = html;
+    if (cur) sel.value = cur;
+  }
+
+  function renderPackages() {
+    const wrap = $('petaPackages');
+    if (!wrap) return;
+    const pkgs = activeCat === 'ALL'
+      ? allPackages
+      : allPackages.filter(p => p.category === activeCat);
+    wrap.innerHTML = pkgs.map(p => {
+      const sz = formatBytes(p.size);
+      const label = `📦 Unduh Paket ${p.categoryLabel} (${p.ext}${sz ? ' · ' + sz : ''})`;
+      return `<a class="peta-pkg-btn" href="${driveDownloadUrl(p.fileId)}" target="_blank" rel="noopener noreferrer" title="${esc(p.name)}">${esc(label)}</a>`;
+    }).join('');
+  }
+
+  function applyFilterAndRender(resetBatch) {
+    if (resetBatch) visibleCount = BATCH_SIZE;
+    const q = n($('petaSearch')?.value || '');
+    const hz = $('petaHazardFilter')?.value || '';
+    const sortMode = $('petaSort')?.value || 'default';
+
+    let rows = allItems.filter(it => {
+      if (activeCat !== 'ALL' && it.category !== activeCat) return false;
+      if (hz === '__GROUP_GUNUNGAPI__') {
+        if (!/letusan gunung api/i.test(it.hazard || '')) return false;
+      } else if (hz && it.hazard !== hz) {
+        return false;
+      }
+      if (q) {
+        const hay = `${it.title} ${it.categoryLabel} ${it.hazard} ${it.rawName}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortMode === 'alpha') rows.sort((a, b) => a.title.localeCompare(b.title, 'id'));
+    else if (sortMode === 'alphaDesc') rows.sort((a, b) => b.title.localeCompare(a.title, 'id'));
+    else rows.sort((a, b) => (a.order - b.order) || a.title.localeCompare(b.title, 'id'));
+
+    filteredItems = rows;
+    updateKpis();
+    renderTabs();
+    renderPackages();
+
+    const grid = $('petaGrid');
+    const tblPanel = $('petaTablePanel');
+    const loadMore = $('petaLoadMore');
+    const info = $('petaInfo');
+
+    if (info) {
+      info.textContent = filteredItems.length === allItems.length
+        ? `Menampilkan ${fmt(filteredItems.length)} peta Provinsi Jawa Tengah`
+        : `Menampilkan ${fmt(filteredItems.length)} dari ${fmt(allItems.length)} peta`;
+    }
+
+    if (viewMode === 'table') {
+      if (grid) grid.hidden = true;
+      if (tblPanel) tblPanel.hidden = false;
+      if (loadMore) loadMore.hidden = true;
+      const tbody = tblPanel?.querySelector('tbody');
+      if (tbody) {
+        tbody.innerHTML = filteredItems.length
+          ? filteredItems.map((it, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${esc(it.title)}</td>
+              <td><span class="peta-tbl-badge ${catClass(it.category)}">${esc(it.categoryLabel)}</span></td>
+              <td>${esc(it.hazard)}</td>
+              <td>${[it.jpgId ? 'JPG' : '', it.pdfId ? 'PDF' : ''].filter(Boolean).join(' · ') || '—'}</td>
+              <td>
+                <div class="peta-tbl-actions">
+                  <button type="button" class="chartlink" data-peta-open="${idx}">Pratinjau</button>
+                  ${it.pdfId ? `<a class="peta-dl-btn pdf" href="${driveDownloadUrl(it.pdfId)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ''}
+                  ${it.jpgId ? `<a class="peta-dl-btn jpg" href="${driveDownloadUrl(it.jpgId)}" target="_blank" rel="noopener noreferrer">JPG</a>` : ''}
+                </div>
+              </td>
+            </tr>`).join('')
+          : '<tr><td colspan="6">Tidak ada peta yang sesuai filter.</td></tr>';
+      }
+      return;
+    }
+
+    if (tblPanel) tblPanel.hidden = true;
+    if (!grid) return;
+    grid.hidden = false;
+
+    if (!filteredItems.length) {
+      grid.innerHTML = '<div class="peta-empty">Tidak ada peta yang cocok dengan filter pencarian. Coba ubah kata kunci atau klik <b>Reset</b>.</div>';
+      if (loadMore) loadMore.hidden = true;
+      return;
+    }
+
+    const shown = filteredItems.slice(0, visibleCount);
+    grid.innerHTML = shown.map((it, idx) => {
+      const thumbId = it.jpgId || it.pdfId;
+      const thumbHtml = thumbId
+        ? `<img src="${driveThumbUrl(thumbId, 600)}" alt="${esc(it.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=&quot;peta-thumb-fallback&quot;>🗺️ Preview belum tersedia<br><small>Klik untuk buka di modal</small></div>'">`
+        : `<div class="peta-thumb-fallback">🗺️ ${esc(it.title)}</div>`;
+      const sizeParts = [
+        it.pdfSize ? `PDF ${formatBytes(it.pdfSize)}` : '',
+        it.jpgSize ? `JPG ${formatBytes(it.jpgSize)}` : ''
+      ].filter(Boolean).join(' · ');
+
+      return `<article class="peta-card">
+        <div class="peta-thumb" data-peta-open="${idx}" role="button" tabindex="0" aria-label="Pratinjau ${esc(it.title)}">
+          <span class="peta-cat-badge ${catClass(it.category)}">${esc(it.categoryLabel)}</span>
+          <div class="peta-fmt-badges">${it.jpgId ? '<span>JPG</span>' : ''}${it.pdfId ? '<span>PDF</span>' : ''}</div>
+          ${thumbHtml}
+          <div class="peta-thumb-overlay">🔍 Klik untuk Pratinjau</div>
+        </div>
+        <div class="peta-card-body">
+          <h4 class="peta-card-title" title="${esc(it.title)}">${esc(it.title)}</h4>
+          <div class="peta-card-sub">${esc(it.hazard)}${sizeParts ? ' · ' + sizeParts : ''}</div>
+          <div class="peta-card-actions">
+            <button type="button" class="peta-btn-preview" data-peta-open="${idx}">Pratinjau</button>
+            ${it.pdfId ? `<a class="peta-dl-btn pdf" href="${driveDownloadUrl(it.pdfId)}" target="_blank" rel="noopener noreferrer" title="Unduh PDF">PDF</a>` : ''}
+            ${it.jpgId ? `<a class="peta-dl-btn jpg" href="${driveDownloadUrl(it.jpgId)}" target="_blank" rel="noopener noreferrer" title="Unduh JPG">JPG</a>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+
+    if (loadMore) {
+      const rem = filteredItems.length - shown.length;
+      if (rem > 0) {
+        loadMore.hidden = false;
+        loadMore.textContent = `Muat lebih banyak (${fmt(rem)} peta tersisa)`;
+      } else {
+        loadMore.hidden = true;
+      }
+    }
+  }
+
+  function renderModalContent() {
+    const it = filteredItems[modalIdx];
+    const modal = $('petaPreviewModal');
+    const stage = $('petaModalStage');
+    if (!it || !modal || !stage) return;
+
+    stage.classList.remove('is-zoomed');
+    const zoomBtn = $('petaZoomBtn');
+    if ($('petaModalCat')) $('petaModalCat').textContent = `PETA ${String(it.categoryLabel || '').toUpperCase()} · JAWA TENGAH`;
+    if ($('petaModalTitle')) $('petaModalTitle').textContent = it.title;
+    if ($('petaModalCounter')) $('petaModalCounter').textContent = `Peta ${modalIdx + 1} dari ${filteredItems.length}`;
+
+    const metaParts = [it.hazard];
+    if (it.pdfSize) metaParts.push(`PDF ${formatBytes(it.pdfSize)}`);
+    if (it.jpgSize) metaParts.push(`JPG ${formatBytes(it.jpgSize)}`);
+    if ($('petaModalMeta')) $('petaModalMeta').textContent = metaParts.join(' · ');
+
+    const pdfBtn = $('petaModalPdfBtn');
+    const jpgBtn = $('petaModalJpgBtn');
+    const drvBtn = $('petaModalDriveBtn');
+    if (pdfBtn) {
+      pdfBtn.hidden = !it.pdfId;
+      if (it.pdfId) pdfBtn.href = driveDownloadUrl(it.pdfId);
+    }
+    if (jpgBtn) {
+      jpgBtn.hidden = !it.jpgId;
+      if (it.jpgId) jpgBtn.href = driveDownloadUrl(it.jpgId);
+    }
+    if (drvBtn) drvBtn.href = driveViewUrl(it.pdfId || it.jpgId);
+
+    if ($('petaPrevBtn')) $('petaPrevBtn').disabled = modalIdx <= 0;
+    if ($('petaNextBtn')) $('petaNextBtn').disabled = modalIdx >= filteredItems.length - 1;
+
+    if (it.jpgId) {
+      if (zoomBtn) { zoomBtn.hidden = false; zoomBtn.textContent = '🔍 Zoom'; }
+      stage.innerHTML = `<img id="petaModalImg" src="${driveThumbUrl(it.jpgId, 1800)}" alt="${esc(it.title)}">`;
+      const img = $('petaModalImg');
+      if (img) {
+        img.addEventListener('click', toggleZoom);
+        let fallbackTried = 0;
+        img.addEventListener('error', () => {
+          fallbackTried++;
+          if (fallbackTried === 1) {
+            img.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(it.jpgId)}=w1600`;
+          } else {
+            if (zoomBtn) zoomBtn.hidden = true;
+            stage.innerHTML = `<iframe src="${drivePreviewUrl(it.jpgId)}" title="${esc(it.title)}"></iframe>`;
+          }
+        });
+      }
+    } else if (it.pdfId) {
+      if (zoomBtn) zoomBtn.hidden = true;
+      stage.innerHTML = `<iframe src="${drivePreviewUrl(it.pdfId)}" title="${esc(it.title)}"></iframe>`;
+    } else {
+      if (zoomBtn) zoomBtn.hidden = true;
+      stage.innerHTML = '<div style="color:#e2e8f0">File pratinjau tidak tersedia.</div>';
+    }
+  }
+
+  function toggleZoom() {
+    const stage = $('petaModalStage');
+    const zoomBtn = $('petaZoomBtn');
+    if (!stage || !$('petaModalImg')) return;
+    const zoomed = stage.classList.toggle('is-zoomed');
+    if (zoomBtn) zoomBtn.textContent = zoomed ? '🔍 Perkecil' : '🔍 Zoom';
+  }
+
+  function openModal(idx) {
+    if (idx < 0 || idx >= filteredItems.length) return;
+    modalIdx = idx;
+    const modal = $('petaPreviewModal');
+    if (!modal) return;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    renderModalContent();
+  }
+
+  function closeModal() {
+    const modal = $('petaPreviewModal');
+    if (!modal) return;
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+    const stage = $('petaModalStage');
+    if (stage) { stage.classList.remove('is-zoomed'); stage.innerHTML = ''; }
+    modalIdx = -1;
+  }
+
+  function readCache() {
+    try {
+      const raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || !obj.ts || Date.now() - obj.ts > CACHE_TTL) return null;
+      return obj.data;
+    } catch (_) { return null; }
+  }
+
+  function writeCache(data) {
+    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+  }
+
+  function applyData(data) {
+    allItems = Array.isArray(data.items) ? data.items : [];
+    allCategories = Array.isArray(data.categories) ? data.categories : [];
+    allPackages = Array.isArray(data.packages) ? data.packages : [];
+    loaded = true;
+    populateHazardFilter();
+    applyFilterAndRender(true);
+    setStatus(true, `Google Drive terhubung (${fmt(allItems.length)} peta)`);
+    if ($('petaUpdatedText') && data.fetchedAt) {
+      $('petaUpdatedText').textContent = '· Sinkron terakhir: ' + String(data.fetchedAt).slice(0, 16).replace('T', ' ') + ' WIB';
+    }
+  }
+
+  function loadMaps(force) {
+    if (loading) return;
+    if (!force) {
+      const cached = readCache();
+      if (cached && Array.isArray(cached.items)) {
+        applyData(cached);
+        return;
+      }
+    }
+    loading = true;
+    setStatus(null, 'Membaca folder PETA KRB...');
+    showSkeletons();
+
+    const url = `${PROXY_BASE_URL}?action=maps${force ? '&nocache=1' : ''}`;
+    fetch(url, { cache: 'no-store', redirect: 'follow' })
+      .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const ct = r.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) throw new Error('Respons bukan JSON — pastikan Code.gs sudah di-deploy ulang & izin Drive disetujui.');
+        return r.json();
+      })
+      .then(data => {
+        if (!data || !data.ok || !Array.isArray(data.items)) {
+          throw new Error((data && data.error) || 'Endpoint peta belum aktif — deploy ulang Code.gs & setujui izin akses Google Drive.');
+        }
+        writeCache(data);
+        applyData(data);
+      })
+      .catch(err => {
+        const msg = (err && err.message) || 'Gagal memuat folder Google Drive.';
+        setStatus(false, 'Gagal memuat peta');
+        const grid = $('petaGrid');
+        if (grid) {
+          grid.hidden = false;
+          grid.innerHTML = `<div class="peta-empty"><b>Belum bisa membaca folder Google Drive PETA KRB.</b><br>${esc(msg)}<br><br><small>Pastikan <code>Code.gs</code> terbaru sudah di-deploy ulang (<i>Manage deployments → Edit → New version</i>) dan izin baca Google Drive telah disetujui.</small></div>`;
+        }
+      })
+      .finally(() => { loading = false; });
+  }
+
+  function bindEvents() {
+    if (bound) return;
+    bound = true;
+
+    const search = $('petaSearch');
+    const hz = $('petaHazardFilter');
+    const sort = $('petaSort');
+    const reset = $('petaResetBtn');
+    const refresh = $('petaRefresh');
+    const vGrid = $('petaViewGrid');
+    const vTable = $('petaViewTable');
+    const loadMore = $('petaLoadMore');
+    const zoomBtn = $('petaZoomBtn');
+
+    if (search) search.addEventListener('input', () => applyFilterAndRender(true));
+    if (hz) hz.addEventListener('change', () => applyFilterAndRender(true));
+    if (sort) sort.addEventListener('change', () => applyFilterAndRender(false));
+    if (reset) {
+      reset.addEventListener('click', () => {
+        activeCat = 'ALL';
+        if (search) search.value = '';
+        if (hz) hz.value = '';
+        if (sort) sort.value = 'default';
+        applyFilterAndRender(true);
+      });
+    }
+    if (refresh) {
+      refresh.addEventListener('click', () => {
+        try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
+        loaded = false;
+        loadMaps(true);
+      });
+    }
+    if (vGrid) {
+      vGrid.addEventListener('click', () => {
+        viewMode = 'grid';
+        vGrid.classList.add('active');
+        vTable?.classList.remove('active');
+        applyFilterAndRender(false);
+      });
+    }
+    if (vTable) {
+      vTable.addEventListener('click', () => {
+        viewMode = 'table';
+        vTable.classList.add('active');
+        vGrid?.classList.remove('active');
+        applyFilterAndRender(false);
+      });
+    }
+    if (loadMore) {
+      loadMore.addEventListener('click', () => {
+        visibleCount += BATCH_SIZE;
+        applyFilterAndRender(false);
+      });
+    }
+    if (zoomBtn) zoomBtn.addEventListener('click', toggleZoom);
+
+    document.addEventListener('click', e => {
+      const tab = e.target.closest?.('[data-peta-tab]');
+      if (tab) { activeCat = tab.getAttribute('data-peta-tab') || 'ALL'; applyFilterAndRender(true); return; }
+      const kpi = e.target.closest?.('[data-peta-cat]');
+      if (kpi) { activeCat = kpi.getAttribute('data-peta-cat') || 'ALL'; applyFilterAndRender(true); return; }
+      const openBtn = e.target.closest?.('[data-peta-open]');
+      if (openBtn) { openModal(Number(openBtn.getAttribute('data-peta-open'))); return; }
+      if (e.target.closest?.('#closePetaModal') || e.target.id === 'petaPreviewModal') { closeModal(); return; }
+      if (e.target.closest?.('#petaPrevBtn') && modalIdx > 0) { modalIdx--; renderModalContent(); return; }
+      if (e.target.closest?.('#petaNextBtn') && modalIdx < filteredItems.length - 1) { modalIdx++; renderModalContent(); }
+    });
+
+    document.addEventListener('keydown', e => {
+      const modal = $('petaPreviewModal');
+      if (modal?.classList.contains('show')) {
+        if (e.key === 'Escape') closeModal();
+        else if (e.key === 'ArrowLeft' && modalIdx > 0) { modalIdx--; renderModalContent(); }
+        else if (e.key === 'ArrowRight' && modalIdx < filteredItems.length - 1) { modalIdx++; renderModalContent(); }
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target?.classList?.contains('peta-thumb')) {
+        e.preventDefault();
+        openModal(Number(e.target.getAttribute('data-peta-open')));
+      }
+    });
+  }
+
+  window.initPetaPage = function () {
+    bindEvents();
+    if (!loaded) loadMaps(false);
+    else applyFilterAndRender(false);
+  };
 })();
