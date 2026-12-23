@@ -828,3 +828,174 @@ body.map-expanded-open{overflow:hidden;}
   .traffic-cols{grid-template-columns:1fr}
   .traffic-trend-box{height:155px}
 }
+
+/* ==========================================
+   MODUL PETA KEBENCANAAN (GALERI PETA KRB)
+   ========================================== */
+.peta-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.peta-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.peta-kpi{
+  appearance:none;border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px 14px;
+  text-align:left;cursor:pointer;box-shadow:0 3px 10px #102a4309;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+  border-top:3px solid #0d3b66;
+}
+.peta-kpi.k-bahaya{border-top-color:#dc2626}
+.peta-kpi.k-kerentanan{border-top-color:#d97706}
+.peta-kpi.k-risiko{border-top-color:#7c3aed}
+.peta-kpi.k-lain{border-top-color:#059669}
+.peta-kpi:hover{transform:translateY(-1px);box-shadow:0 8px 18px #102a4312}
+.peta-kpi.active{border-color:#0d3b66;box-shadow:0 0 0 2px rgba(13,59,102,.14),0 6px 16px #102a4312}
+.peta-kpi label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.45px;color:#64748b;cursor:pointer}
+.peta-kpi strong{display:block;font-size:25px;line-height:1.15;color:#11243b;margin:5px 0 2px;font-variant-numeric:tabular-nums}
+.peta-kpi small{display:block;font-size:10px;color:#64748b}
+
+.peta-toolbar-panel{padding:14px 16px;margin-bottom:16px}
+.peta-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.peta-tab{
+  appearance:none;border:1px solid #d5dfe9;background:#f8fafc;color:#334155;
+  border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;transition:all .15s ease;
+}
+.peta-tab:hover{background:#eff6ff;border-color:#93c5fd;color:#0d3b66}
+.peta-tab.active{background:#0d3b66;border-color:#0d3b66;color:#fff}
+.peta-tab span{font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(15,23,42,.08);color:inherit}
+.peta-tab.active span{background:rgba(255,255,255,.22)}
+
+.peta-filters{display:grid;grid-template-columns:1.6fr 1fr .9fr auto auto;gap:9px;align-items:center}
+.peta-filters input,.peta-filters select{width:100%;min-width:0;border:1px solid #d9e1e9;background:#fff;border-radius:8px;padding:9px 11px;font-size:12px;color:#334155}
+.peta-reset{padding:9px 12px;white-space:nowrap}
+.peta-view-toggle{display:inline-flex;border:1px solid #d5dfe9;border-radius:8px;overflow:hidden;background:#fff}
+.peta-view-toggle button{border:0;background:transparent;padding:9px 11px;font-size:11px;font-weight:700;color:#475569;cursor:pointer;white-space:nowrap}
+.peta-view-toggle button.active{background:#0d3b66;color:#fff}
+
+.peta-subbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid #edf1f5;font-size:11px;color:#64748b}
+.peta-packages{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.peta-pkg-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;
+  border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-size:10.5px;font-weight:700;
+  text-decoration:none;white-space:nowrap;
+}
+.peta-pkg-btn:hover{background:#fef3c7;text-decoration:none}
+
+.peta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.peta-card{
+  background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  box-shadow:0 3px 12px #102a430a;display:flex;flex-direction:column;
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+.peta-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px #102a4314}
+.peta-thumb{
+  position:relative;aspect-ratio:4/3;background:#eef3f8;overflow:hidden;cursor:pointer;
+  display:grid;place-items:center;border-bottom:1px solid #edf1f5;
+}
+.peta-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s ease}
+.peta-card:hover .peta-thumb img{transform:scale(1.03)}
+.peta-thumb-fallback{padding:16px;text-align:center;color:#64748b;font-size:11px;font-weight:600}
+.peta-thumb-overlay{
+  position:absolute;inset:0;background:rgba(7,26,42,.38);color:#fff;font-size:12px;font-weight:700;
+  display:grid;place-items:center;opacity:0;transition:opacity .16s ease;pointer-events:none;
+}
+.peta-thumb:hover .peta-thumb-overlay{opacity:1}
+.peta-cat-badge{
+  position:absolute;top:9px;left:9px;z-index:2;padding:4px 8px;border-radius:999px;
+  font-size:9.5px;font-weight:800;letter-spacing:.35px;color:#fff;text-transform:uppercase;
+  box-shadow:0 2px 6px rgba(0,0,0,.22);
+}
+.peta-cat-badge.cat-BAHAYA{background:#dc2626}
+.peta-cat-badge.cat-KERENTANAN{background:#d97706}
+.peta-cat-badge.cat-KAPASITAS{background:#059669}
+.peta-cat-badge.cat-MULTIRISIKO{background:#0284c7}
+.peta-cat-badge.cat-RISIKO{background:#7c3aed}
+.peta-cat-badge.cat-UMUM{background:#475569}
+
+.peta-fmt-badges{position:absolute;top:9px;right:9px;z-index:2;display:flex;gap:4px}
+.peta-fmt-badges span{padding:3px 6px;border-radius:5px;font-size:9px;font-weight:800;background:rgba(15,23,42,.74);color:#fff}
+
+.peta-card-body{padding:12px 13px 13px;display:flex;flex-direction:column;gap:5px;flex:1}
+.peta-card-title{margin:0;font-size:13.5px;line-height:1.3;color:#11243b;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.peta-card-sub{font-size:10.5px;color:#64748b}
+.peta-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:9px}
+.peta-btn-preview{
+  flex:1 1 auto;border:1px solid #0d3b66;background:#0d3b66;color:#fff;border-radius:8px;
+  padding:7px 9px;font-size:11px;font-weight:700;cursor:pointer;text-align:center;
+}
+.peta-btn-preview:hover{background:#124c82}
+.peta-dl-btn{
+  display:inline-flex;align-items:center;justify-content:center;border-radius:8px;
+  padding:7px 9px;font-size:10.5px;font-weight:700;text-decoration:none;white-space:nowrap;
+}
+.peta-dl-btn.pdf{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.peta-dl-btn.pdf:hover{background:#fee2e2;text-decoration:none}
+.peta-dl-btn.jpg{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.peta-dl-btn.jpg:hover{background:#dbeafe;text-decoration:none}
+.peta-dl-btn[hidden]{display:none}
+
+.peta-table-panel{padding:14px;overflow:hidden}
+.peta-table-panel[hidden]{display:none}
+.peta-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:9px}
+.peta-table-wrap table{width:100%;min-width:780px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.peta-table-wrap th{background:#0d3b66;color:#fff;font-weight:800;font-size:11px;padding:10px 8px;text-align:center}
+.peta-table-wrap td{padding:9px 8px;font-size:11px;border-bottom:1px solid #edf1f5;vertical-align:middle;text-align:center}
+.peta-table-wrap td:nth-child(2){text-align:left;font-weight:700;color:#172033}
+.peta-table-wrap th:nth-child(1),.peta-table-wrap td:nth-child(1){width:6%}
+.peta-table-wrap th:nth-child(2),.peta-table-wrap td:nth-child(2){width:31%}
+.peta-table-wrap th:nth-child(3),.peta-table-wrap td:nth-child(3){width:14%}
+.peta-table-wrap th:nth-child(4),.peta-table-wrap td:nth-child(4){width:20%}
+.peta-table-wrap th:nth-child(5),.peta-table-wrap td:nth-child(5){width:11%}
+.peta-table-wrap th:nth-child(6),.peta-table-wrap td:nth-child(6){width:18%}
+.peta-table-wrap tbody tr:hover td{background:#f8fbff}
+.peta-tbl-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:9.5px;font-weight:800;color:#fff;background:#475569}
+.peta-tbl-badge.cat-BAHAYA{background:#dc2626}
+.peta-tbl-badge.cat-KERENTANAN{background:#d97706}
+.peta-tbl-badge.cat-KAPASITAS{background:#059669}
+.peta-tbl-badge.cat-MULTIRISIKO{background:#0284c7}
+.peta-tbl-badge.cat-RISIKO{background:#7c3aed}
+.peta-tbl-actions{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+
+.peta-empty{grid-column:1/-1;background:#fff;border:1px dashed #cbd5e1;border-radius:14px;padding:36px 18px;text-align:center;color:#64748b;font-size:12.5px}
+.peta-skel-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.peta-skel-thumb{aspect-ratio:4/3;background:linear-gradient(90deg,#e6edf5 25%,#f5f8fc 50%,#e6edf5 75%);background-size:200% 100%;animation:pkShimmer 1.35s ease-in-out infinite}
+.peta-skel-lines{padding:12px 13px;display:grid;gap:8px}
+.peta-load-more-wrap{display:flex;justify-content:center;margin:16px 0 6px}
+.peta-load-more-wrap button[hidden]{display:none}
+
+/* Modal Lightbox Pratinjau Peta */
+.peta-modal-box{width:min(1180px,96vw)!important;max-width:1180px!important;max-height:92vh!important;display:flex;flex-direction:column;overflow:hidden!important}
+.peta-modal-titlewrap{min-width:0}
+.peta-modal-titlewrap h2{font-size:18px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.peta-modal-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.peta-zoom-btn{padding:7px 10px;font-size:11px}
+.peta-modal-actions .secondary{padding:7px 10px;font-size:11px;text-decoration:none}
+.peta-modal-body{position:relative;flex:1 1 auto;background:#0f172a;min-height:420px;height:68vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.peta-modal-stage{width:100%;height:100%;overflow:auto;display:flex;align-items:center;justify-content:center;padding:12px}
+.peta-modal-stage img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.45);transition:width .2s ease;background:#fff}
+.peta-modal-stage.is-zoomed{align-items:flex-start;justify-content:flex-start}
+.peta-modal-stage.is-zoomed img{max-width:none;max-height:none;width:180%;cursor:zoom-out}
+.peta-modal-stage iframe{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
+.peta-nav-btn{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:42px;height:42px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.65);
+  color:#fff;font-size:26px;line-height:1;cursor:pointer;display:grid;place-items:center;
+}
+.peta-nav-btn:hover{background:rgba(13,59,102,.95)}
+.peta-nav-btn.prev{left:12px}
+.peta-nav-btn.next{right:12px}
+.peta-nav-btn:disabled{opacity:.3;cursor:not-allowed}
+.peta-modal-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;font-size:11px;color:#64748b;background:#fff;border-top:1px solid var(--line)}
+
+@media(max-width:1100px){
+  .peta-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .peta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .peta-filters{grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:700px){
+  .peta-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .peta-grid{grid-template-columns:1fr}
+  .peta-filters{grid-template-columns:1fr}
+  .peta-view-toggle{justify-self:start}
+  .peta-modal-box{width:98vw!important}
+  .peta-modal-titlewrap h2{max-width:76vw;font-size:15px!important}
+  .peta-modal-body{height:60vh;min-height:300px}
+  .peta-nav-btn{width:36px;height:36px;font-size:22px}
+}
