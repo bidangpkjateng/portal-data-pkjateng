@@ -528,6 +528,16 @@ function handleMaps_(p) {
   }
 }
 
+/**
+ * Jalankan fungsi ini SEKALI dari editor Apps Script untuk memicu izin baca
+ * Google Drive dan memastikan folder PETA KRB dapat diakses.
+ */
+function authorizeDrive() {
+  const folder = DriveApp.getFolderById(MAPS_FOLDER_ID_);
+  Logger.log('Folder OK: ' + folder.getName());
+  return folder.getName();
+}
+
 function json_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
