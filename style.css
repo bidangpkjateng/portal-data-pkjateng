@@ -872,6 +872,7 @@ body.map-expanded-open{overflow:hidden;}
 .peta-subbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:11px;padding-top:10px;border-top:1px solid #edf1f5;font-size:11px;color:#64748b}
 
 .peta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.peta-grid[hidden]{display:none}
 .peta-card{
   background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;
   box-shadow:0 3px 12px #102a430a;display:flex;flex-direction:column;
