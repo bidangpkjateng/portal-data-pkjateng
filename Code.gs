@@ -11,6 +11,8 @@ const ALLOWED_SHEETS_ = {
   '181d5X1Nf5riLo3YcOD7odwniF761vBONOirTsoCq2dQ': ['INPUT DATA', 'GABUNG DATA']
 };
 
+const MAPS_FOLDER_ID_ = '1gdwHRBuA0ZOO42m8q-yIzouSSLBCkfCG';
+const MAPS_CACHE_TTL_SEC_ = 600; // 10 menit
 const CACHE_TTL_SEC_ = 300; // 5 menit
 const CACHE_CHUNK_SIZE_ = 90000; // aman di bawah batas 100 KB per key CacheService
 
@@ -21,6 +23,7 @@ function doGet(e) {
     if (action === 'visit') return handleVisit_(p);
     if (action === 'visit_module') return handleVisitModule_(p);
     if (action === 'visit_stats') return handleVisitStats_();
+    if (action === 'maps') return handleMaps_(p);
 
     const id = String(p.id || '').trim();
     const sheetName = String(p.sheet || '').trim();
@@ -342,6 +345,184 @@ function handleVisitStats_() {
       modules: modules,
       devices: devices
     });
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+function parseMapCategory_(folderName) {
+  const raw = String(folderName || '').trim();
+  const m = raw.match(/^(\d+)\s*[\.\-_)]\s*(.+)$/);
+  const order = m ? Number(m[1]) : 99;
+  const clean = (m ? m[2] : raw).replace(/\s+/g, ' ').trim();
+  const key = clean.toUpperCase();
+  const label = clean
+    .toLowerCase()
+    .replace(/\b\w/g, c => c.toUpperCase());
+  return { key: key, label: label, order: order, raw: raw };
+}
+
+function formatMapText_(raw) {
+  let s = String(raw || '')
+    .replace(/\.(jpg|jpeg|png|pdf|rar|zip)$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Rapikan ejaan minor dari nama file sumber tanpa mengubah file di Drive
+  s = s.replace(/\bKAPASIRAS\b/gi, 'KAPASITAS');
+  s = s.replace(/\bGEMPABUMI\b/gi, 'GEMPA BUMI');
+  s = s.replace(/\bGUNUNGAPI\b/gi, 'GUNUNG API');
+  s = s.replace(/\bEKSTRIM\b/gi, 'EKSTREM');
+  s = s.replace(/\bCOVID19\b/gi, 'COVID-19');
+  s = s.replace(/\s+JAWA\s+TENGAH$/i, '').trim();
+  return s;
+}
+
+function toTitleCaseId_(str) {
+  const lowerWords = { dan: true, di: true, ke: true, dari: true, yang: true };
+  return String(str || '').toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => {
+    if (w === 'covid-19') return 'COVID-19';
+    if (w === 'krb' || w === 'rpb' || w === 'rpkb') return w.toUpperCase();
+    if (i > 0 && lowerWords[w]) return w;
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(' ');
+}
+
+function deriveHazardName_(cleanedBase, catKey) {
+  let h = String(cleanedBase || '').trim();
+  if (catKey === 'MULTIRISIKO') {
+    if (/KERENTANAN/i.test(h)) return 'Multi-Ancaman (Kerentanan)';
+    if (/BAHAYA/i.test(h)) return 'Multi-Ancaman (Bahaya)';
+    if (/RISIKO/i.test(h)) return 'Multi-Ancaman (Risiko)';
+    return 'Multi-Ancaman';
+  }
+  h = h.replace(/^(BAHAYA|KERENTANAN|KAPASITAS|RISIKO|MULTI)\s+/i, '').trim();
+  if (/^HUTAN DAN LAHAN$/i.test(h)) return 'Kebakaran Hutan dan Lahan';
+  if (/^EPIDEMI WABAH PENYAKIT$/i.test(h)) return 'Epidemi / Wabah Penyakit';
+  return toTitleCaseId_(h);
+}
+
+function handleMaps_(p) {
+  try {
+    const noCache = String((p && p.nocache) || '0') === '1';
+    const cacheKey = 'maps_catalog_v1_' + MAPS_FOLDER_ID_;
+    if (!noCache) {
+      const cached = cacheGetChunked_(cacheKey);
+      if (cached) return rawJson_(cached);
+    }
+
+    const root = DriveApp.getFolderById(MAPS_FOLDER_ID_);
+    const mapByKey = {};
+    const packages = [];
+    const catMap = {};
+
+    function processFile_(file, catInfo) {
+      const name = String(file.getName() || '').trim();
+      if (!name) return;
+      const extMatch = name.match(/\.([a-z0-9]+)$/i);
+      const ext = extMatch ? extMatch[1].toLowerCase() : '';
+      const id = file.getId();
+      const size = Number(file.getSize()) || 0;
+      const upd = file.getLastUpdated();
+      const updated = upd ? Utilities.formatDate(upd, 'Asia/Jakarta', 'yyyy-MM-dd') : '';
+
+      if (ext === 'rar' || ext === 'zip') {
+        packages.push({
+          category: catInfo.key,
+          categoryLabel: catInfo.label,
+          name: name,
+          fileId: id,
+          size: size,
+          ext: ext.toUpperCase(),
+          updated: updated
+        });
+        return;
+      }
+      if (ext !== 'jpg' && ext !== 'jpeg' && ext !== 'png' && ext !== 'pdf') return;
+
+      const baseRaw = name.replace(/\.(jpg|jpeg|png|pdf)$/i, '').replace(/\s+/g, ' ').trim();
+      const cleaned = formatMapText_(baseRaw);
+      const pairKey = catInfo.key + '||' + cleaned.toUpperCase();
+
+      if (!mapByKey[pairKey]) {
+        const hazard = deriveHazardName_(cleaned, catInfo.key);
+        const title = catInfo.key === 'MULTIRISIKO'
+          ? toTitleCaseId_(cleaned)
+          : (catInfo.label + ' ' + hazard).replace(/\s+/g, ' ').trim();
+        mapByKey[pairKey] = {
+          key: pairKey,
+          category: catInfo.key,
+          categoryLabel: catInfo.label,
+          order: catInfo.order,
+          rawName: baseRaw,
+          title: title,
+          hazard: hazard,
+          jpgId: '',
+          pdfId: '',
+          jpgSize: 0,
+          pdfSize: 0,
+          updated: updated
+        };
+      }
+      const item = mapByKey[pairKey];
+      if (ext === 'pdf') {
+        item.pdfId = id;
+        item.pdfSize = size;
+      } else {
+        item.jpgId = id;
+        item.jpgSize = size;
+      }
+      if (updated && (!item.updated || updated > item.updated)) item.updated = updated;
+
+      if (!catMap[catInfo.key]) {
+        catMap[catInfo.key] = { key: catInfo.key, label: catInfo.label, order: catInfo.order, count: 0 };
+      }
+    }
+
+    function scanFolder_(folder, catInfo, depth) {
+      if (depth > 4) return;
+      const files = folder.getFiles();
+      while (files.hasNext()) processFile_(files.next(), catInfo);
+      const subs = folder.getFolders();
+      while (subs.hasNext()) {
+        const sub = subs.next();
+        scanFolder_(sub, catInfo, depth + 1);
+      }
+    }
+
+    const topFolders = root.getFolders();
+    while (topFolders.hasNext()) {
+      const f = topFolders.next();
+      const catInfo = parseMapCategory_(f.getName());
+      scanFolder_(f, catInfo, 1);
+    }
+    // Jika ada file langsung di root folder
+    const rootFiles = root.getFiles();
+    if (rootFiles.hasNext()) {
+      const rootCat = { key: 'UMUM', label: 'Umum', order: 99, raw: 'Umum' };
+      while (rootFiles.hasNext()) processFile_(rootFiles.next(), rootCat);
+    }
+
+    const items = Object.keys(mapByKey).map(k => mapByKey[k]);
+    items.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title, 'id'));
+    Object.keys(catMap).forEach(k => { catMap[k].count = 0; });
+    items.forEach(it => {
+      if (!catMap[it.category]) catMap[it.category] = { key: it.category, label: it.categoryLabel, order: it.order, count: 0 };
+      catMap[it.category].count += 1;
+    });
+    const categories = Object.keys(catMap).map(k => catMap[k]).sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'id'));
+
+    const payload = JSON.stringify({
+      ok: true,
+      folderId: MAPS_FOLDER_ID_,
+      total: items.length,
+      categories: categories,
+      items: items,
+      packages: packages,
+      fetchedAt: Utilities.formatDate(new Date(), 'Asia/Jakarta', "yyyy-MM-dd'T'HH:mm:ss+07:00")
+    });
+    cachePutChunked_(cacheKey, payload, MAPS_CACHE_TTL_SEC_);
+    return rawJson_(payload);
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   }
