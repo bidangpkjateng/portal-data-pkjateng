@@ -2952,7 +2952,6 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
   let allItems = [];
   let allCategories = [];
-  let allPackages = [];
   let filteredItems = [];
   let activeCat = 'ALL';
   let viewMode = 'grid';
@@ -3047,19 +3046,6 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     if (cur) sel.value = cur;
   }
 
-  function renderPackages() {
-    const wrap = $('petaPackages');
-    if (!wrap) return;
-    const pkgs = activeCat === 'ALL'
-      ? allPackages
-      : allPackages.filter(p => p.category === activeCat);
-    wrap.innerHTML = pkgs.map(p => {
-      const sz = formatBytes(p.size);
-      const label = `📦 Unduh Paket ${p.categoryLabel} (${p.ext}${sz ? ' · ' + sz : ''})`;
-      return `<a class="peta-pkg-btn" href="${driveDownloadUrl(p.fileId)}" target="_blank" rel="noopener noreferrer" title="${esc(p.name)}">${esc(label)}</a>`;
-    }).join('');
-  }
-
   function applyFilterAndRender(resetBatch) {
     if (resetBatch) visibleCount = BATCH_SIZE;
     const q = n($('petaSearch')?.value || '');
@@ -3087,7 +3073,6 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     filteredItems = rows;
     updateKpis();
     renderTabs();
-    renderPackages();
 
     const grid = $('petaGrid');
     const tblPanel = $('petaTablePanel');
@@ -3282,7 +3267,6 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
   function applyData(data) {
     allItems = Array.isArray(data.items) ? data.items : [];
     allCategories = Array.isArray(data.categories) ? data.categories : [];
-    allPackages = Array.isArray(data.packages) ? data.packages : [];
     loaded = true;
     populateHazardFilter();
     applyFilterAndRender(true);
