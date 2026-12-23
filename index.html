@@ -355,7 +355,58 @@
   </div>
   <div class="updatebar">Data Dokumen Kebencanaan diperbarui dari Google Sheets • Sumber: <b>INPUT DATA</b></div>
 </section>
-<section id="peta" class="page placeholder"><div><b>🗺️ PETA KEBENCANAAN</b><p>Modul peta kebencanaan akan dikembangkan berikutnya.</p></div></section>
+<section id="peta" class="page">
+  <div class="intro module-head peta-hero">
+    <div><p>Katalog Peta Kajian Risiko Bencana (KRB) Provinsi Jawa Tengah dari Google Drive.</p></div>
+    <div class="peta-head-actions">
+      <div class="doc-source-pill" id="petaConnection">● Belum dimuat</div>
+      <button class="secondary" id="petaRefresh" type="button">↻ Muat ulang</button>
+    </div>
+  </div>
+
+  <div class="peta-kpis" id="petaKpis">
+    <button type="button" class="peta-kpi active" data-peta-cat="ALL"><label>TOTAL PETA</label><strong id="petaStatTotal">—</strong><small>Provinsi Jawa Tengah</small></button>
+    <button type="button" class="peta-kpi k-bahaya" data-peta-cat="BAHAYA"><label>BAHAYA</label><strong id="petaStatBahaya">—</strong><small>Peta indeks bahaya</small></button>
+    <button type="button" class="peta-kpi k-kerentanan" data-peta-cat="KERENTANAN"><label>KERENTANAN</label><strong id="petaStatKerentanan">—</strong><small>Peta kerentanan</small></button>
+    <button type="button" class="peta-kpi k-risiko" data-peta-cat="RISIKO"><label>RISIKO</label><strong id="petaStatRisiko">—</strong><small>Peta tingkat risiko</small></button>
+    <button type="button" class="peta-kpi k-lain" data-peta-cat="KAPASITAS"><label>KAPASITAS & MULTI</label><strong id="petaStatLain">—</strong><small>Kapasitas &amp; Multirisiko</small></button>
+  </div>
+
+  <div class="panel peta-toolbar-panel">
+    <div class="peta-tabs" id="petaTabs" role="tablist" aria-label="Kategori peta"></div>
+    <div class="peta-filters">
+      <input id="petaSearch" type="search" placeholder="🔎 Cari nama peta atau jenis ancaman (mis. Banjir, Merapi)...">
+      <select id="petaHazardFilter" aria-label="Filter jenis ancaman"><option value="">Semua Jenis Ancaman</option></select>
+      <select id="petaSort" aria-label="Urutkan peta">
+        <option value="default">Urutkan: Kategori &amp; Nama</option>
+        <option value="alpha">Urutkan: Abjad (A–Z)</option>
+        <option value="alphaDesc">Urutkan: Abjad (Z–A)</option>
+      </select>
+      <button class="secondary peta-reset" id="petaResetBtn" type="button">↻ Reset</button>
+      <div class="peta-view-toggle" role="group" aria-label="Mode tampilan">
+        <button type="button" class="active" id="petaViewGrid" title="Tampilan Grid">⊞ Grid</button>
+        <button type="button" id="petaViewTable" title="Tampilan Tabel">☰ Tabel</button>
+      </div>
+    </div>
+    <div class="peta-subbar">
+      <span id="petaInfo">—</span>
+      <div id="petaPackages" class="peta-packages"></div>
+    </div>
+  </div>
+
+  <div id="petaGrid" class="peta-grid"></div>
+  <div class="panel peta-table-panel" id="petaTablePanel" hidden>
+    <div class="tablewrap peta-table-wrap">
+      <table id="petaTable">
+        <thead><tr><th>No</th><th>Judul Peta</th><th>Kategori</th><th>Jenis Ancaman</th><th>Format</th><th>Aksi</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="peta-load-more-wrap"><button type="button" class="secondary" id="petaLoadMore" hidden>Muat lebih banyak</button></div>
+
+  <div class="updatebar">Sumber: Folder Google Drive <b>PETA KRB</b> (otomatis diperbarui) <span id="petaUpdatedText"></span></div>
+</section>
 <section id="edukasi" class="page placeholder"><div><b>🎓 EDUKASI KEBENCANAAN</b><p>Database kegiatan edukasi, sosialisasi, bimtek, simulasi, dan kegiatan lainnya.</p></div></section>
 </main></div>
 <div id="detailModal" class="modal"><div class="modalbox"><div class="modalhead"><div><div class="eyebrow">DETAIL DATA DESTANA</div><h2 id="detailTitle">Detail DESTANA</h2></div><button class="close" id="closeModal">×</button></div><div id="detailGrid" class="detailgrid"></div></div></div>
@@ -476,6 +527,29 @@
 
       <div class="traffic-note">Catatan: Lokasi merupakan estimasi otomatis jaringan/IP sehingga dapat mengarah ke kota sentral ISP. Portal tidak menyimpan alamat IP atau data pribadi pengunjung. Data wilayah, tren, dan modul mulai terakumulasi sejak fitur ini diaktifkan.</div>
     </div>
+  </div>
+</div>
+<div class="modal" id="petaPreviewModal" aria-hidden="true">
+  <div class="modalbox peta-modal-box">
+    <div class="modalhead">
+      <div class="peta-modal-titlewrap">
+        <div class="eyebrow" id="petaModalCat">PETA KEBENCANAAN</div>
+        <h2 id="petaModalTitle">Pratinjau Peta</h2>
+      </div>
+      <div class="peta-modal-actions">
+        <button type="button" class="secondary peta-zoom-btn" id="petaZoomBtn" title="Perbesar / Perkecil">🔍 Zoom</button>
+        <a id="petaModalPdfBtn" class="peta-dl-btn pdf" target="_blank" rel="noopener noreferrer" hidden>Unduh PDF</a>
+        <a id="petaModalJpgBtn" class="peta-dl-btn jpg" target="_blank" rel="noopener noreferrer" hidden>Unduh JPG</a>
+        <a id="petaModalDriveBtn" class="secondary" target="_blank" rel="noopener noreferrer">Buka Drive ↗</a>
+        <button class="close" id="closePetaModal" aria-label="Tutup">×</button>
+      </div>
+    </div>
+    <div class="peta-modal-body" id="petaModalBody">
+      <button type="button" class="peta-nav-btn prev" id="petaPrevBtn" aria-label="Peta sebelumnya">‹</button>
+      <div class="peta-modal-stage" id="petaModalStage"></div>
+      <button type="button" class="peta-nav-btn next" id="petaNextBtn" aria-label="Peta berikutnya">›</button>
+    </div>
+    <div class="peta-modal-foot"><span id="petaModalCounter">—</span><span id="petaModalMeta"></span></div>
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script>
