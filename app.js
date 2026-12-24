@@ -3013,13 +3013,13 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     if ($('petaStatTotal')) $('petaStatTotal').textContent = fmt(allItems.length);
     if ($('petaStatBahaya')) $('petaStatBahaya').textContent = fmt(byCat.BAHAYA || 0);
     if ($('petaStatKerentanan')) $('petaStatKerentanan').textContent = fmt(byCat.KERENTANAN || 0);
+    if ($('petaStatKapasitas')) $('petaStatKapasitas').textContent = fmt(byCat.KAPASITAS || 0);
     if ($('petaStatRisiko')) $('petaStatRisiko').textContent = fmt(byCat.RISIKO || 0);
-    if ($('petaStatLain')) $('petaStatLain').textContent = fmt((byCat.KAPASITAS || 0) + (byCat.MULTIRISIKO || 0));
+    if ($('petaStatMulti')) $('petaStatMulti').textContent = fmt(byCat.MULTIRISIKO || 0);
 
     document.querySelectorAll('#petaKpis .peta-kpi').forEach(btn => {
       const c = btn.getAttribute('data-peta-cat');
-      const isAct = (c === activeCat) || (c === 'KAPASITAS' && activeCat === 'MULTIRISIKO');
-      btn.classList.toggle('active', isAct);
+      btn.classList.toggle('active', c === activeCat);
     });
   }
 
