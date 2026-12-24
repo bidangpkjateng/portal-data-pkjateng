@@ -833,7 +833,7 @@ body.map-expanded-open{overflow:hidden;}
    MODUL PETA KEBENCANAAN (GALERI PETA KRB)
    ========================================== */
 .peta-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.peta-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.peta-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin-bottom:16px}
 .peta-kpi{
   appearance:none;border:1px solid var(--line);background:#fff;border-radius:13px;padding:13px 14px;
   text-align:left;cursor:pointer;box-shadow:0 3px 10px #102a4309;
@@ -842,8 +842,9 @@ body.map-expanded-open{overflow:hidden;}
 }
 .peta-kpi.k-bahaya{border-top-color:#dc2626}
 .peta-kpi.k-kerentanan{border-top-color:#d97706}
+.peta-kpi.k-kapasitas{border-top-color:#059669}
 .peta-kpi.k-risiko{border-top-color:#7c3aed}
-.peta-kpi.k-lain{border-top-color:#059669}
+.peta-kpi.k-multi{border-top-color:#0284c7}
 .peta-kpi:hover{transform:translateY(-1px);box-shadow:0 8px 18px #102a4312}
 .peta-kpi.active{border-color:#0d3b66;box-shadow:0 0 0 2px rgba(13,59,102,.14),0 6px 16px #102a4312}
 .peta-kpi label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.45px;color:#64748b;cursor:pointer}
