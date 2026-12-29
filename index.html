@@ -251,7 +251,109 @@
   </div>
   <div class="updatebar">Data EWS diperbarui: <b id="ewsUpdate">10 Juli 2026</b> <span>•</span> Sumber data: Google Sheets</div>
 </section>
-<section id="spab" class="page placeholder"><div><b>🏫 SPAB</b><p>Modul Satuan Pendidikan Aman Bencana.</p></div></section>
+<section id="spab" class="page">
+  <div class="intro module-head spab-hero">
+    <div><p>Satuan Pendidikan Aman Bencana (SPAB) &amp; Sekretariat Bersama Provinsi Jawa Tengah.</p></div>
+    <div class="spab-head-actions">
+      <div class="doc-source-pill" id="spabConnection">● Belum dimuat</div>
+      <button class="secondary" id="spabRefresh" type="button">↻ Muat ulang</button>
+    </div>
+  </div>
+
+  <div class="global-filter">
+    <div><div class="eyebrow">FILTER DASHBOARD SPAB</div><b>Wilayah Kabupaten/Kota</b><small>Pilih kabupaten/kota untuk menyesuaikan indikator, grafik, dan tabel sekolah SPAB.</small></div>
+    <select id="spabGlobalKab"><option value="">Jawa Tengah — Semua Kabupaten/Kota</option></select>
+  </div>
+
+  <div class="cards compact four spab-cards">
+    <div class="card spab-card-accent"><label>SPAB TERBENTUK</label><strong id="spabTotal">—</strong><small id="spabTotalSub">memuat data...</small></div>
+    <div class="card"><label>TAHUN BERJALAN</label><strong id="spabCurrentYear">—</strong><small id="spabCurrentYearSub">pembentukan tahun berjalan</small></div>
+    <div class="card"><label>KAB./KOTA TERDATA</label><strong id="spabKabCount">—</strong><small id="spabKabCountSub">dari 35 kabupaten/kota</small></div>
+    <div class="card spab-card-sekber"><label>SEKBER SPAB TERBENTUK</label><strong id="spabSekberCount">—</strong><small id="spabSekberSub">dari 36 (Prov. + Kab./Kota)</small></div>
+  </div>
+
+  <div class="panel spab-capaian-panel">
+    <div class="charthead spab-cap-head">
+      <div>
+        <h3>Capaian SPAB per Kategori</h3>
+        <p id="spabCapNote">Perbandingan sekolah SPAB terhadap total satuan pendidikan Jawa Tengah (REKAP SEKOLAH).</p>
+      </div>
+      <div class="spab-cat-tabs" role="tablist" aria-label="Pilih kategori capaian">
+        <button type="button" class="active" data-spab-cap="kewenangan">Kewenangan</button>
+        <button type="button" data-spab-cap="jenjang">Jenjang Pendidikan</button>
+        <button type="button" data-spab-cap="bentuk">Bentuk Sekolah</button>
+      </div>
+    </div>
+    <div id="spabCapSummary" class="spab-cap-summary"></div>
+    <div id="spabCapRows" class="spab-cap-rows"><div class="spab-empty-inline">Memuat data rekap sekolah...</div></div>
+  </div>
+
+  <div class="cols charts2 spab-charts">
+    <div class="panel chartpanel"><div class="charthead"><div><h3>Pembentukan SPAB per Tahun</h3><p>Jumlah sekolah SPAB berdasarkan tahun dan sumber pendanaan</p></div></div><div class="spab-chart-box"><canvas id="spabYearChart"></canvas></div></div>
+    <div class="panel chartpanel"><div class="charthead"><div><h3>Sumber Pendanaan SPAB</h3><p>Komposisi sumber pendanaan pembentukan SPAB</p></div></div><div class="spab-chart-box"><canvas id="spabFundChart"></canvas></div></div>
+  </div>
+
+  <div class="cols charts2 spab-charts">
+    <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran per Jenjang Pendidikan</h3><p>Distribusi sekolah SPAB menurut jenjang</p></div></div><div class="spab-chart-box"><canvas id="spabJenjangChart"></canvas></div></div>
+    <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran SPAB per Kab./Kota</h3><p>10 kabupaten/kota dengan jumlah SPAB terbanyak</p></div><button class="chartlink" type="button" id="spabKabAllBtn">Lihat semua</button></div><div class="spab-chart-box"><canvas id="spabKabChart"></canvas></div></div>
+  </div>
+
+  <div class="panel spab-map-panel">
+    <div class="maphead spab-map-head">
+      <div>
+        <h3 id="spabMapTitle">Peta Status Sekber SPAB</h3>
+        <p id="spabMapSub">Pilih tampilan peta untuk melihat status pembentukan Sekber atau sebaran sekolah SPAB.</p>
+      </div>
+      <div class="spab-map-actions">
+        <select id="spabMapMode" class="map-doc-filter" aria-label="Mode peta SPAB">
+          <option value="sekber">Status Sekber SPAB</option>
+          <option value="jumlah">Sebaran Sekolah SPAB</option>
+        </select>
+      </div>
+    </div>
+    <div id="spabMap" class="spab-map"></div>
+    <div id="spabMapLegend" class="map-legend spab-map-legend"></div>
+  </div>
+
+  <div class="panel tablepanel spab-table-panel">
+    <div class="spab-data-tabs" role="tablist" aria-label="Tabel data SPAB">
+      <button type="button" class="active" data-spab-tab="sekolah">Data Sekolah SPAB <span id="spabTabSekolahCount">—</span></button>
+      <button type="button" data-spab-tab="sekber">Status Sekber SPAB <span id="spabTabSekberCount">—</span></button>
+    </div>
+
+    <div id="spabSekolahPane">
+      <div class="filters spab-filters">
+        <input id="spabSearch" type="search" placeholder="🔎 Cari nama sekolah, kab./kota, ancaman, sumber dana...">
+        <select id="spabFilterKab"><option value="">Semua Kab./Kota</option></select>
+        <select id="spabFilterYear"><option value="">Semua Tahun</option></select>
+        <select id="spabFilterKew"><option value="">Semua Kewenangan</option></select>
+        <select id="spabFilterJenjang"><option value="">Semua Jenjang</option></select>
+        <select id="spabFilterBentuk"><option value="">Semua Bentuk</option></select>
+        <select id="spabFilterFund"><option value="">Semua Sumber Dana</option></select>
+        <button class="secondary dok-reset" type="button" id="spabResetBtn">↻ Reset Filter</button>
+      </div>
+      <div class="dok-pagination-top"><label>Tampilkan <select id="spabPageSize"><option value="10" selected>10</option><option value="25">25</option><option value="ALL">Semua</option></select> baris</label></div>
+      <div class="tablewrap spab-table-wrap"><table id="spabTable"><thead></thead><tbody></tbody></table></div>
+      <div class="foot dok-foot"><span id="spabInfo">—</span><div class="dok-pagination"><button class="secondary" id="spabPrevBtn" type="button">‹ Sebelumnya</button><span id="spabPageIndicator">Halaman 1 dari 1</span><button class="secondary" id="spabNextBtn" type="button">Berikutnya ›</button></div><span>Sumber: <b>INPUT DATA SPAB</b></span></div>
+    </div>
+
+    <div id="spabSekberPane" hidden>
+      <div class="filters spab-sekber-filters">
+        <input id="spabSekberSearch" type="search" placeholder="🔎 Cari provinsi/kab./kota, nomor SK, nama pejabat...">
+        <select id="spabSekberStatus">
+          <option value="">Semua Status</option>
+          <option value="TERBENTUK">Terbentuk</option>
+          <option value="BELUM">Belum Terbentuk</option>
+        </select>
+        <button class="secondary dok-reset" type="button" id="spabSekberResetBtn">↻ Reset Filter</button>
+      </div>
+      <div class="tablewrap spab-sekber-wrap"><table id="spabSekberTable"><thead></thead><tbody></tbody></table></div>
+      <div class="foot dok-foot"><span id="spabSekberInfo">—</span><span>Sumber: <b>DATA SEKBER</b></span></div>
+    </div>
+  </div>
+
+  <div class="updatebar">Data SPAB diperbarui: <b id="spabUpdate">—</b> <span>•</span> Sumber data: Google Sheets (<b>INPUT DATA SPAB</b>, <b>DATA SEKBER</b>, <b>REKAP SEKOLAH</b>)</div>
+</section>
 <section id="lidi" class="page">
   <div class="intro module-head">
     <div><p>Unit Layanan Inklusi Disabilitas Penanggulangan Bencana.</p></div>
@@ -550,6 +652,32 @@
       <button type="button" class="peta-nav-btn next" id="petaNextBtn" aria-label="Peta berikutnya">›</button>
     </div>
     <div class="peta-modal-foot"><span id="petaModalCounter">—</span><span id="petaModalMeta"></span></div>
+  </div>
+</div>
+<div class="modal" id="spabDetailModal" aria-hidden="true">
+  <div class="modalbox">
+    <div class="modalhead">
+      <div><div class="eyebrow">DETAIL DATA SPAB</div><h2 id="spabDetailTitle">Detail Sekolah SPAB</h2></div>
+      <button class="close" id="closeSpabDetail" aria-label="Tutup">×</button>
+    </div>
+    <div id="spabDetailGrid" class="detailgrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="spabKabModal" aria-hidden="true">
+  <div class="modalbox chartmodalbox">
+    <div class="modalhead">
+      <div><div class="eyebrow">SEBARAN SPAB</div><h2>Seluruh Kabupaten/Kota</h2><small id="spabKabModalSub" style="display:block;color:#64748b;margin-top:4px;font-weight:700"></small></div>
+      <div class="ews-modal-actions">
+        <select id="spabKabModalSort">
+          <option value="highest">Urutkan: Jumlah Terbanyak</option>
+          <option value="lowest">Urutkan: Jumlah Tersedikit</option>
+          <option value="alphabet">Urutkan: Abjad (A - Z)</option>
+        </select>
+        <button class="close" id="closeSpabKabModal" aria-label="Tutup">×</button>
+      </div>
+    </div>
+    <div class="chartmodalbody ews-modal-body"><canvas id="spabKabModalChart"></canvas></div>
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script>
