@@ -2181,7 +2181,7 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     [300,900,1800,3000].forEach(ms=>setTimeout(()=>{if($('dashboard')?.classList.contains('active'))renderDashboard();},ms));
   }
 
-function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});try{window.trackModuleVisit?.(p);}catch(_){}document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}if(p==="peta"){window.initPetaPage?.();}}
+function go(p){window.scrollTo({top:0,left:0,behavior:"auto"});try{window.trackModuleVisit?.(p);}catch(_){}document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));if($(p)) $(p).classList.add("active");document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x.dataset.page===p));let t={dashboard:"Dashboard Pencegahan & Kesiapsiagaan",destana:"Desa Tangguh Bencana",ews:"Early Warning System",spab:"Satuan Pendidikan Aman Bencana",lidi:"Unit LIDI Jawa Tengah",dokumen:"Dokumen Kebencanaan",peta:"Peta Kebencanaan",edukasi:"Edukasi Kebencanaan"};if($("title")) $("title").textContent=t[p];if($("sidebar")) $("sidebar").classList.remove("open");if(p==="dashboard"){bootDashboard();setTimeout(()=>renderDashboard(),250);};if(p==="destana"&&map)setTimeout(()=>map.invalidateSize(),150);if(p==="ews")loadEWS();if(p==="lidi"){window.renderLidi?.();[100,350,800,1500].forEach(ms=>setTimeout(()=>window.renderLidiYearChart?.(),ms));}if(p==="dokumen"){window.renderDokumen?.();[300,900,1800].forEach(ms=>setTimeout(()=>{window.initDokStatusMap?.();window.updateDokStatusMap?.();},ms));}if(p==="spab"){window.initSpabPage?.();}if(p==="peta"){window.initPetaPage?.();}}
 function toast(x){let t=$("toast");if(!t)return;t.textContent=x;t.style.display="block";setTimeout(()=>t.style.display="none",4500)}
 
 document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.page));
@@ -3404,5 +3404,1039 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     bindEvents();
     if (!loaded) loadMaps(false);
     else applyFilterAndRender(false);
+  };
+})();
+
+// ==========================================
+// MODUL SPAB (SEKOLAH SPAB, SEKBER, & REKAP)
+// Sumber: Google Sheets DATA SPAB UPDATE via Code.gs
+// ==========================================
+(function initSpabModule() {
+  const SPAB_CFG = {
+    id: '1ojFW96oWMe6HXZ3nxkgMGMS8QVaRO15morfpWC-IKPg',
+    sheetSpab: 'INPUT DATA SPAB',
+    sheetSekber: 'DATA SEKBER',
+    sheetRekap: 'REKAP SEKOLAH',
+    cacheKey: 'pk_spab_cache_v1',
+    cacheTtl: 10 * 60 * 1000
+  };
+
+  let spabRows = [];
+  let sekberRows = [];
+  let rekapRows = [];
+  let spabUpdateLabel = '';
+  let loaded = false;
+  let loading = false;
+  let bound = false;
+
+  let globalKab = '';
+  let activeCapTab = 'kewenangan';
+  let activeDataTab = 'sekolah';
+  let mapMode = 'sekber';
+
+  let sortKey = 'no';
+  let sortDir = 'asc';
+  let curPage = 1;
+  let pageSize = 10;
+
+  let sekberSortKey = 'no';
+  let sekberSortDir = 'asc';
+
+  let spabCharts = {};
+  let spabMap = null;
+  let spabGeoLayer = null;
+  let spabLabelLayer = null;
+
+  const FUND_COLORS = {
+    'APBD Prov.': '#0d3b66',
+    'APBD Kab/Kota': '#1976a8',
+    'APBN': '#2e9f62',
+    'Sekolah': '#f59e0b',
+    'EKSTERNAL': '#7c3aed',
+    'Eksternal': '#7c3aed',
+    'Lainnya': '#94a3b8'
+  };
+
+  function setStatus(ok, msg) {
+    const el = $('spabConnection');
+    if (!el) return;
+    el.className = 'doc-source-pill ' + (ok === true ? 'ok' : ok === false ? 'bad' : '');
+    el.textContent = '● ' + msg;
+    el.style.color = ok === true ? '#167346' : ok === false ? '#b42318' : '#64748b';
+  }
+
+  function normAncaman(raw) {
+    const s = String(raw ?? '').trim();
+    if (!s || s === '.' || s === '-' || s === '—') return '';
+    if (/^longsor$/i.test(s) || /^tanah\s+longsor$/i.test(s)) return 'Tanah Longsor';
+    if (/^gempa\s*bumi$/i.test(s)) return 'Gempa Bumi';
+    if (/^tanah\s+bergerak$/i.test(s)) return 'Tanah Bergerak';
+    return s;
+  }
+
+  function normBentukKey(v) {
+    return String(v ?? '').trim().toUpperCase();
+  }
+
+  function normKabSpab(v) {
+    return kabKey(v);
+  }
+
+  function isProvRow(v) {
+    const t = String(v ?? '').trim().toUpperCase();
+    return t.includes('PROV');
+  }
+
+  function parseCleanYear(v) {
+    const s = String(v ?? '').replace(/\.0+$/, '').trim();
+    const m = s.match(/(19|20)\d{2}/);
+    return m ? Number(m[0]) : 0;
+  }
+
+  function parseCleanNum(v) {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    const s = String(v ?? '').trim();
+    if (!s) return 0;
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, '')) || 0;
+    const nVal = Number(s.replace(/,/g, ''));
+    return Number.isFinite(nVal) ? nVal : 0;
+  }
+
+  function formatSpabDate(v) {
+    const s = String(v ?? '').trim();
+    if (!s) return '—';
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      return `${Number(m[3])} ${bln[Number(m[2]) - 1] || m[2]} ${m[1]}`;
+    }
+    return s;
+  }
+
+  function parseExcelSerialDisplay(v) {
+    const num = Number(v);
+    if (!Number.isFinite(num) || num < 30000 || num > 60000) return String(v ?? '').trim();
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(num) * 86400000);
+    const bln = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    return `${d.getUTCDate()} ${bln[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  }
+
+  function fetchSheet(sheetName, opts) {
+    const params = new URLSearchParams({ id: SPAB_CFG.id, sheet: sheetName });
+    if (opts && opts.noCache) params.set('nocache', '1');
+    if (opts && opts.withLinks) {
+      params.set('links', '1');
+      if (opts.linkCol !== undefined) params.set('linkcol', String(opts.linkCol));
+    }
+    return fetch(`${PROXY_BASE_URL}?${params.toString()}`, { cache: 'no-store', redirect: 'follow' })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) {
+          throw new Error('Respons bukan JSON — pastikan Code.gs terbaru sudah di-deploy ulang.');
+        }
+        return res.json();
+      })
+      .then(data => {
+        if (!data || !data.ok || !Array.isArray(data.rows)) {
+          throw new Error((data && data.error) || `Gagal membaca sheet ${sheetName}`);
+        }
+        return data;
+      });
+  }
+
+  function findCol(headers, patterns, fallback) {
+    const norm = headers.map(h => normHeaderValue(h).replace(/\n/g, ' '));
+    for (let i = 0; i < norm.length; i++) {
+      if (patterns.some(p => p.test(norm[i]))) return i;
+    }
+    return fallback;
+  }
+
+  function parseSpabData(data) {
+    const rows = data.rows || [];
+    const links = Array.isArray(data.links) ? data.links : [];
+    const hi = rows.findIndex(r => {
+      const h = (r || []).map(v => normHeaderValue(v).replace(/\n/g, ' '));
+      return h.some(x => x.includes('nama sekolah')) && h.some(x => x.includes('kewenangan'));
+    });
+    if (hi < 0) throw new Error('Header INPUT DATA SPAB tidak ditemukan');
+    const h = rows[hi];
+    const cNo = findCol(h, [/^no\.?$/], 0);
+    const cTgl = findCol(h, [/tanggal/], 1);
+    const cThn = findCol(h, [/^tahun/], 2);
+    const cKab = findCol(h, [/kab.*kota/], 3);
+    const cSek = findCol(h, [/nama sekolah/], 4);
+    const cKew = findCol(h, [/kewenangan/], 5);
+    const cJen = findCol(h, [/jenjang/], 6);
+    const cBen = findCol(h, [/bentuk/], 7);
+    const cAnc = findCol(h, [/ancaman/], 8);
+    const cSbr = findCol(h, [/^sumber\s*dana$/], 9);
+    const cKetSbr = findCol(h, [/keterangan sumber/], 10);
+    const cDok = findCol(h, [/dokumen/], 11);
+    const cPes = findCol(h, [/peserta/], 12);
+    const cKet = findCol(h, [/^keterangan$/], 13);
+
+    // Ambil tanggal UPDATE di baris header bila ada
+    const updIdx = h.findIndex(x => String(x || '').trim().toUpperCase() === 'UPDATE');
+    if (updIdx >= 0 && h[updIdx + 1]) {
+      spabUpdateLabel = parseExcelSerialDisplay(h[updIdx + 1]);
+    }
+
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const sekolah = String(r[cSek] ?? '').trim();
+      if (!sekolah) continue;
+      const dokText = String(r[cDok] ?? '').trim();
+      const rawLink = typeof links[i] === 'string' ? links[i].trim() : '';
+      const dokUrl = rawLink || (/^https?:\/\//i.test(dokText) ? dokText : '');
+      const noNum = parseCleanNum(r[cNo]);
+      out.push({
+        no: noNum > 0 ? noNum : (out.length + 1),
+        tanggal: String(r[cTgl] ?? '').trim(),
+        tahun: parseCleanYear(r[cThn]),
+        kab: String(r[cKab] ?? '').trim(),
+        kabKey: normKabSpab(r[cKab]),
+        sekolah,
+        kewenangan: String(r[cKew] ?? '').trim(),
+        jenjang: String(r[cJen] ?? '').trim(),
+        bentuk: String(r[cBen] ?? '').trim(),
+        bentukKey: normBentukKey(r[cBen]),
+        ancaman: normAncaman(r[cAnc]),
+        sumber: String(r[cSbr] ?? '').trim(),
+        ketSumber: String(r[cKetSbr] ?? '').trim(),
+        dokLabel: /^https?:\/\//i.test(dokText) ? 'Lihat Dokumen' : (dokText || (dokUrl ? 'Lihat Dokumen' : '')),
+        dokUrl,
+        peserta: parseCleanNum(r[cPes]),
+        ket: String(r[cKet] ?? '').trim()
+      });
+    }
+    return out;
+  }
+
+  function parseSekberData(data) {
+    const rows = data.rows || [];
+    const links = Array.isArray(data.links) ? data.links : [];
+    const hi = rows.findIndex(r => {
+      const h = (r || []).map(v => normHeaderValue(v).replace(/\n/g, ' '));
+      return h.some(x => x.includes('kabupaten')) && h.some(x => x.includes('no sk'));
+    });
+    if (hi < 0) throw new Error('Header DATA SEKBER tidak ditemukan');
+    const h = rows[hi];
+    const cNo = findCol(h, [/^no\.?$/], 0);
+    const cKab = findCol(h, [/kabupaten/], 1);
+    const cNoSk = findCol(h, [/no sk/], 2);
+    const cTglSk = findCol(h, [/tanggal sk/], 3);
+    const cPen = findCol(h, [/penandatangan/], 4);
+    const cPej = findCol(h, [/nama pejabat/], 5);
+    const cPer = findCol(h, [/periode/], 6);
+    const cLink = findCol(h, [/link sk/], 7);
+
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const kab = String(r[cKab] ?? '').trim();
+      if (!kab) continue;
+      const noSk = String(r[cNoSk] ?? '').trim();
+      const rawLink = typeof links[i] === 'string' ? links[i].trim() : '';
+      const txtLink = String(r[cLink] ?? '').trim();
+      const skUrl = rawLink || (/^https?:\/\//i.test(txtLink) ? txtLink : '');
+      const noNum = parseCleanNum(r[cNo]);
+      out.push({
+        no: noNum > 0 ? noNum : (out.length + 1),
+        kab,
+        kabKey: normKabSpab(kab),
+        isProv: isProvRow(kab),
+        noSk,
+        tglSk: String(r[cTglSk] ?? '').trim(),
+        penandatangan: String(r[cPen] ?? '').trim(),
+        pejabat: String(r[cPej] ?? '').trim(),
+        periode: String(r[cPer] ?? '').trim(),
+        skUrl,
+        terbentuk: Boolean(noSk || skUrl)
+      });
+    }
+    return out;
+  }
+
+  function parseRekapData(data) {
+    const rows = data.rows || [];
+    const hi = rows.findIndex(r => {
+      const h = (r || []).map(v => normHeaderValue(v).replace(/\n/g, ' '));
+      return h.includes('kewenangan') && h.some(x => x.includes('jenjang')) && h.includes('bentuk');
+    });
+    if (hi < 0) return [];
+    const h = rows[hi];
+    const cKew = findCol(h, [/kewenangan/], 1);
+    const cJen = findCol(h, [/jenjang/], 2);
+    const cBen = findCol(h, [/bentuk/], 3);
+    const cJml = findCol(h, [/jumlah/], 4);
+
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const bentuk = String(r[cBen] ?? '').trim();
+      const kew = String(r[cKew] ?? '').trim();
+      const jen = String(r[cJen] ?? '').trim();
+      const jml = parseCleanNum(r[cJml]);
+      if (!bentuk && !kew && !jen) continue;
+      if (jml <= 0) continue;
+      out.push({
+        kewenangan: kew,
+        jenjang: jen,
+        bentuk,
+        bentukKey: normBentukKey(bentuk),
+        jumlah: jml
+      });
+    }
+    return out;
+  }
+
+  function activeSpabRows() {
+    if (!globalKab) return spabRows;
+    const gk = normKabSpab(globalKab);
+    return spabRows.filter(r => r.kabKey === gk);
+  }
+
+  function initGlobalDropdown() {
+    const sel = $('spabGlobalKab');
+    if (!sel) return;
+    const kabs = [...new Set(
+      sekberRows.filter(r => !r.isProv).map(r => r.kab)
+        .concat(spabRows.map(r => r.kab))
+        .filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'id'));
+    const cur = globalKab;
+    sel.innerHTML = '<option value="">Jawa Tengah — Semua Kabupaten/Kota</option>' +
+      kabs.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+    sel.value = cur;
+  }
+
+  function populateTableFilters() {
+    const fill = (id, label, vals, sortFn) => {
+      const el = $(id);
+      if (!el) return;
+      const cur = el.value;
+      const uniq = [...new Set(vals.filter(Boolean))].sort(sortFn || ((a, b) => String(a).localeCompare(String(b), 'id')));
+      el.innerHTML = `<option value="">${label}</option>` + uniq.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (cur && uniq.map(String).includes(String(cur))) el.value = cur;
+    };
+    const base = activeSpabRows();
+    fill('spabFilterKab', 'Semua Kab./Kota', base.map(r => r.kab));
+    fill('spabFilterYear', 'Semua Tahun', base.map(r => r.tahun).filter(Boolean), (a, b) => b - a);
+    fill('spabFilterKew', 'Semua Kewenangan', base.map(r => r.kewenangan));
+    fill('spabFilterJenjang', 'Semua Jenjang', base.map(r => r.jenjang));
+    fill('spabFilterBentuk', 'Semua Bentuk', base.map(r => r.bentuk));
+    fill('spabFilterFund', 'Semua Sumber Dana', base.map(r => r.sumber));
+  }
+
+  function renderKpis() {
+    const rows = activeSpabRows();
+    const totalSekolahRef = rekapRows.reduce((a, r) => a + r.jumlah, 0);
+    const curYear = new Date().getFullYear();
+    const curYearCount = rows.filter(r => r.tahun === curYear).length;
+    const kabCount = new Set(rows.map(r => r.kabKey).filter(Boolean)).size;
+    const sekberTerbentuk = sekberRows.filter(r => r.terbentuk).length;
+    const sekberTotal = sekberRows.length || 36;
+
+    if ($('spabTotal')) $('spabTotal').textContent = fmt(rows.length);
+    if ($('spabTotalSub')) {
+      if (!globalKab && totalSekolahRef > 0) {
+        const pct = (rows.length / totalSekolahRef * 100).toFixed(2).replace('.', ',');
+        $('spabTotalSub').textContent = `${pct}% dari ${fmt(totalSekolahRef)} satuan pendidikan`;
+      } else {
+        $('spabTotalSub').textContent = globalKab ? `wilayah ${globalKab}` : 'sekolah SPAB terdata';
+      }
+    }
+    if ($('spabCurrentYear')) $('spabCurrentYear').textContent = fmt(curYearCount);
+    if ($('spabCurrentYearSub')) $('spabCurrentYearSub').textContent = `pembentukan tahun ${curYear}`;
+    if ($('spabKabCount')) $('spabKabCount').textContent = globalKab ? (rows.length ? '1' : '0') : fmt(kabCount);
+    if ($('spabKabCountSub')) $('spabKabCountSub').textContent = globalKab ? globalKab : 'dari 35 kabupaten/kota';
+    if ($('spabSekberCount')) {
+      if (!globalKab) {
+        $('spabSekberCount').textContent = fmt(sekberTerbentuk);
+      } else {
+        const found = sekberRows.find(s => s.kabKey === normKabSpab(globalKab));
+        $('spabSekberCount').textContent = found ? (found.terbentuk ? 'Terbentuk' : 'Belum') : '—';
+      }
+    }
+    if ($('spabSekberSub')) {
+      if (!globalKab) {
+        const pctS = sekberTotal ? (sekberTerbentuk / sekberTotal * 100).toFixed(1).replace('.', ',') : '0';
+        $('spabSekberSub').textContent = `dari ${fmt(sekberTotal)} Prov. + Kab./Kota (${pctS}%)`;
+      } else {
+        const found = sekberRows.find(s => s.kabKey === normKabSpab(globalKab));
+        $('spabSekberSub').textContent = found && found.noSk ? found.noSk : 'status SK Sekber wilayah';
+      }
+    }
+
+    if ($('spabTabSekolahCount')) $('spabTabSekolahCount').textContent = fmt(rows.length);
+    if ($('spabTabSekberCount')) $('spabTabSekberCount').textContent = fmt(sekberRows.length);
+  }
+
+  function renderCapaian() {
+    const sumEl = $('spabCapSummary');
+    const rowsEl = $('spabCapRows');
+    const noteEl = $('spabCapNote');
+    if (!rowsEl) return;
+
+    const rows = activeSpabRows();
+    const isProv = !globalKab;
+    if (noteEl) {
+      noteEl.textContent = isProv
+        ? 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP SEKOLAH / SIPDP).'
+        : `Menampilkan jumlah SPAB di ${globalKab} per kategori (persentase terhadap rekap provinsi hanya berlaku di tampilan Jawa Tengah).`;
+    }
+
+    const totalRef = rekapRows.reduce((a, r) => a + r.jumlah, 0);
+    const items = [];
+    let outsideRefCount = 0;
+
+    if (activeCapTab === 'kewenangan') {
+      const refMap = {};
+      rekapRows.forEach(r => { refMap[r.kewenangan] = (refMap[r.kewenangan] || 0) + r.jumlah; });
+      const spabMap = {};
+      rows.forEach(r => { const k = r.kewenangan || 'Lainnya'; spabMap[k] = (spabMap[k] || 0) + 1; });
+      const keys = [...new Set([...Object.keys(refMap), ...Object.keys(spabMap)])];
+      keys.forEach(k => items.push({ label: k, sub: '', spab: spabMap[k] || 0, ref: refMap[k] || 0 }));
+      items.sort((a, b) => b.spab - a.spab || b.ref - a.ref);
+    } else if (activeCapTab === 'jenjang') {
+      const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+      const refMap = {};
+      rekapRows.forEach(r => { refMap[r.jenjang] = (refMap[r.jenjang] || 0) + r.jumlah; });
+      const spabMap = {};
+      rows.forEach(r => { const k = r.jenjang || 'Lainnya'; spabMap[k] = (spabMap[k] || 0) + 1; });
+      const keys = [...new Set([...order, ...Object.keys(refMap), ...Object.keys(spabMap)])];
+      keys.forEach(k => {
+        if ((spabMap[k] || 0) > 0 || (refMap[k] || 0) > 0) {
+          items.push({ label: k, sub: '', spab: spabMap[k] || 0, ref: refMap[k] || 0 });
+        }
+      });
+    } else {
+      const refByKey = {};
+      rekapRows.forEach(r => {
+        refByKey[r.bentukKey] = { label: r.bentuk, sub: r.jenjang, ref: r.jumlah, kew: r.kewenangan };
+      });
+      const spabByKey = {};
+      rows.forEach(r => {
+        const k = r.bentukKey || 'LAINNYA';
+        if (!spabByKey[k]) spabByKey[k] = { label: r.bentuk || 'Lainnya', sub: r.jenjang, spab: 0 };
+        spabByKey[k].spab += 1;
+      });
+      const allKeys = [...new Set([...Object.keys(refByKey), ...Object.keys(spabByKey)])];
+      allKeys.forEach(k => {
+        const refObj = refByKey[k];
+        const spObj = spabByKey[k];
+        const spabCnt = spObj ? spObj.spab : 0;
+        const refCnt = refObj ? refObj.ref : 0;
+        if (!refObj && spabCnt > 0) outsideRefCount += spabCnt;
+        items.push({
+          label: refObj ? refObj.label : spObj.label,
+          sub: refObj ? refObj.sub : (spObj ? spObj.sub : ''),
+          spab: spabCnt,
+          ref: refCnt
+        });
+      });
+      items.sort((a, b) => {
+        const pa = a.ref > 0 ? a.spab / a.ref : -1;
+        const pb = b.ref > 0 ? b.spab / b.ref : -1;
+        if (b.spab !== a.spab && (a.spab === 0 || b.spab === 0)) return b.spab - a.spab;
+        return pb - pa || b.spab - a.spab;
+      });
+    }
+
+    if (sumEl) {
+      let pills = '';
+      if (isProv && totalRef > 0) {
+        const totalPct = (rows.length / totalRef * 100).toFixed(2).replace('.', ',');
+        pills += `<span class="spab-cap-pill">Total SPAB: ${fmt(rows.length)} / ${fmt(totalRef)} sekolah (${totalPct}%)</span>`;
+      } else {
+        pills += `<span class="spab-cap-pill">Total SPAB terpilih: ${fmt(rows.length)} sekolah</span>`;
+      }
+      if (outsideRefCount > 0) {
+        pills += `<span class="spab-cap-pill warn">${fmt(outsideRefCount)} sekolah di luar kategori rekap SIPDP (mis. PDF)</span>`;
+      }
+      sumEl.innerHTML = pills;
+    }
+
+    if (!items.length) {
+      rowsEl.innerHTML = '<div class="spab-empty-inline">Belum ada data kategori yang dapat ditampilkan.</div>';
+      return;
+    }
+
+    const maxLocal = Math.max(...items.map(x => x.spab), 1);
+    rowsEl.innerHTML = items.map(it => {
+      const hasRef = isProv && it.ref > 0;
+      const pct = hasRef ? (it.spab / it.ref * 100) : 0;
+      const pctLabel = hasRef ? `${pct < 0.01 && pct > 0 ? '<0,01' : pct.toFixed(2).replace('.', ',')}%` : '—';
+      const barWidth = hasRef
+        ? (it.spab > 0 ? Math.max(2, Math.min(100, pct)) : 0)
+        : (it.spab > 0 ? Math.max(3, it.spab / maxLocal * 100) : 0);
+      const valText = hasRef
+        ? `${fmt(it.spab)} / ${fmt(it.ref)}<em>${pctLabel}</em>`
+        : `${fmt(it.spab)} SPAB${it.ref === 0 && isProv ? '<em>di luar rekap</em>' : ''}`;
+      return `<div class="spab-cap-item${!hasRef && isProv ? ' no-ref' : ''}">
+        <div class="spab-cap-meta">
+          <b>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</b>
+          <span class="spab-cap-val">${valText}</span>
+        </div>
+        <div class="spab-cap-bar"><i style="width:${barWidth}%"></i></div>
+      </div>`;
+    }).join('');
+  }
+
+  function destroySpabChart(key) {
+    if (spabCharts[key]) { try { spabCharts[key].destroy(); } catch (_) {} delete spabCharts[key]; }
+  }
+
+  function renderCharts() {
+    if (typeof Chart === 'undefined') return;
+    const rows = activeSpabRows();
+
+    // 1. Pembentukan per Tahun (stacked by Sumber Dana)
+    const yCtx = $('spabYearChart');
+    if (yCtx) {
+      destroySpabChart('year');
+      const years = [...new Set(rows.map(r => r.tahun).filter(Boolean))].sort((a, b) => a - b);
+      const funds = [...new Set(rows.map(r => r.sumber || 'Lainnya'))];
+      const datasets = funds.map(f => ({
+        label: f,
+        data: years.map(y => rows.filter(r => r.tahun === y && (r.sumber || 'Lainnya') === f).length),
+        backgroundColor: FUND_COLORS[f] || '#64748b',
+        borderRadius: 3
+      }));
+      spabCharts.year = new Chart(yCtx, {
+        type: 'bar',
+        data: { labels: years, datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } },
+          scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // 2. Sumber Pendanaan (doughnut)
+    const fCtx = $('spabFundChart');
+    if (fCtx) {
+      destroySpabChart('fund');
+      const fMap = {};
+      rows.forEach(r => { const k = r.sumber || 'Tidak Tercatat'; fMap[k] = (fMap[k] || 0) + 1; });
+      const pairs = Object.entries(fMap).sort((a, b) => b[1] - a[1]);
+      spabCharts.fund = new Chart(fCtx, {
+        type: 'doughnut',
+        data: {
+          labels: pairs.map(x => x[0]),
+          datasets: [{ data: pairs.map(x => x[1]), backgroundColor: pairs.map(x => FUND_COLORS[x[0]] || '#94a3b8'), borderWidth: 1 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '56%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.raw)} sekolah` } }
+          }
+        }
+      });
+    }
+
+    // 3. Sebaran per Jenjang Pendidikan
+    const jCtx = $('spabJenjangChart');
+    if (jCtx) {
+      destroySpabChart('jenjang');
+      const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+      const jMap = {};
+      rows.forEach(r => { const k = r.jenjang || 'Lainnya'; jMap[k] = (jMap[k] || 0) + 1; });
+      const labels = order.filter(k => jMap[k] > 0).concat(Object.keys(jMap).filter(k => !order.includes(k)));
+      const data = labels.map(k => jMap[k] || 0);
+      spabCharts.jenjang = new Chart(jCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{ label: 'Sekolah SPAB', data, backgroundColor: ['#f59e0b', '#0d3b66', '#1976a8', '#7c3aed', '#64748b'], borderRadius: 6, maxBarThickness: 56 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    // 4. Sebaran per Kab./Kota (top 10)
+    const kCtx = $('spabKabChart');
+    if (kCtx) {
+      destroySpabChart('kab');
+      const kMap = {};
+      rows.forEach(r => { if (r.kab) kMap[r.kab] = (kMap[r.kab] || 0) + 1; });
+      const pairs = Object.entries(kMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      spabCharts.kab = new Chart(kCtx, {
+        type: 'bar',
+        data: { labels: pairs.map(x => x[0]), datasets: [{ label: 'Sekolah SPAB', data: pairs.map(x => x[1]), backgroundColor: '#1976a8', borderRadius: 5, maxBarThickness: 26 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
+          scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 } } } }
+        }
+      });
+    }
+  }
+
+  function renderKabModalChart() {
+    const canvas = $('spabKabModalChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    destroySpabChart('kabModal');
+    const sortMode = $('spabKabModalSort')?.value || 'highest';
+    const kMap = {};
+    activeSpabRows().forEach(r => { if (r.kab) kMap[r.kab] = (kMap[r.kab] || 0) + 1; });
+    const pairs = Object.entries(kMap);
+    if (sortMode === 'lowest') pairs.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0], 'id'));
+    else if (sortMode === 'alphabet') pairs.sort((a, b) => a[0].localeCompare(b[0], 'id'));
+    else pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id'));
+
+    if ($('spabKabModalSub')) $('spabKabModalSub').textContent = `${fmt(pairs.length)} kabupaten/kota terdata · ${fmt(activeSpabRows().length)} sekolah SPAB`;
+    spabCharts.kabModal = new Chart(canvas, {
+      type: 'bar',
+      data: { labels: pairs.map(x => x[0]), datasets: [{ label: 'Sekolah SPAB', data: pairs.map(x => x[1]), backgroundColor: '#0d3b66', borderRadius: 5, maxBarThickness: 32 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
+        scales: { x: { ticks: { maxRotation: 40, minRotation: 25, font: { size: 10 } } }, y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  function spabCountByKab() {
+    const m = {};
+    spabRows.forEach(r => { if (r.kabKey) m[r.kabKey] = (m[r.kabKey] || 0) + 1; });
+    return m;
+  }
+
+  function spabSekberByKab() {
+    const m = {};
+    sekberRows.forEach(r => { if (r.kabKey) m[r.kabKey] = r; });
+    return m;
+  }
+
+  function colorForSpabCount(cnt) {
+    if (cnt >= 40) return '#0d3b66';
+    if (cnt >= 10) return '#1976a8';
+    if (cnt >= 1) return '#60a5fa';
+    return '#e2e8f0';
+  }
+
+  function updateSpabMapLegend() {
+    const leg = $('spabMapLegend');
+    const title = $('spabMapTitle');
+    const sub = $('spabMapSub');
+    if (title) title.textContent = mapMode === 'sekber' ? 'Peta Status Sekber SPAB' : 'Peta Sebaran Sekolah SPAB';
+    if (sub) {
+      sub.textContent = mapMode === 'sekber'
+        ? 'Status pembentukan SK Sekretariat Bersama SPAB per Kabupaten/Kota.'
+        : 'Jumlah sekolah SPAB terdata per Kabupaten/Kota di Jawa Tengah.';
+    }
+    if (!leg) return;
+    if (mapMode === 'sekber') {
+      leg.innerHTML = '<span><i style="background:#2e9f62"></i>Sudah Terbentuk Sekber</span><span><i style="background:#cbd5e1"></i>Belum Terbentuk</span>';
+    } else {
+      leg.innerHTML = '<span><i style="background:#0d3b66"></i>≥ 40 sekolah</span><span><i style="background:#1976a8"></i>10–39 sekolah</span><span><i style="background:#60a5fa"></i>1–9 sekolah</span><span><i style="background:#e2e8f0"></i>Belum ada data</span>';
+    }
+  }
+
+  function updateSpabMap() {
+    updateSpabMapLegend();
+    if (!spabMap || !spabGeoLayer) return;
+    const countMap = spabCountByKab();
+    const sekMap = spabSekberByKab();
+    const canonicalJt = new Set(['CILACAP','BANYUMAS','PURBALINGGA','BANJARNEGARA','KEBUMEN','PURWOREJO','WONOSOBO','MAGELANG','BOYOLALI','KLATEN','SUKOHARJO','WONOGIRI','KARANGANYAR','SRAGEN','GROBOGAN','BLORA','REMBANG','PATI','KUDUS','JEPARA','DEMAK','SEMARANG','TEMANGGUNG','KENDAL','BATANG','PEKALONGAN','PEMALANG','TEGAL','BREBES','KOTA MAGELANG','KOTA SURAKARTA','KOTA SALATIGA','KOTA SEMARANG','KOTA PEKALONGAN','KOTA TEGAL']);
+    if (spabLabelLayer) spabLabelLayer.clearLayers();
+    const labelOverrides = { 'CILACAP': [-7.512, 108.904], 'JEPARA': [-6.59, 110.67] };
+
+    spabGeoLayer.eachLayer(layer => {
+      const p = layer.feature?.properties || {};
+      const nama = p.WADMKK || p.NAMOBJ || '';
+      const k = normKabSpab(nama);
+      const isJateng = canonicalJt.has(k) || String(p.WADMPR || '').trim().toUpperCase() === 'JAWA TENGAH' || String(p.KDPKAB || '').startsWith('33.');
+      if (!isJateng) {
+        layer.setStyle({ fillColor: '#bdbdbd', weight: 1, color: '#fff', fillOpacity: 0.55 });
+        return;
+      }
+      const cnt = countMap[k] || 0;
+      const sek = sekMap[k];
+      const fillColor = mapMode === 'sekber'
+        ? (sek && sek.terbentuk ? '#2e9f62' : '#cbd5e1')
+        : colorForSpabCount(cnt);
+      layer.setStyle({ fillColor, weight: 1.4, color: '#fff', fillOpacity: 0.8 });
+      layer.off('click');
+      layer.on('click', () => {
+        const sekTxt = sek && sek.terbentuk
+          ? `<b style="color:#047857">Terbentuk</b>${sek.noSk ? ` (${esc(sek.noSk)})` : ''}${sek.skUrl ? `<br><a href="${esc(sek.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK Sekber ↗</a>` : ''}`
+          : '<span style="color:#64748b">Belum terbentuk</span>';
+        layer.bindPopup(`<div style="min-width:190px"><b style="font-size:14px">${esc(nama)}</b><br>Sekolah SPAB: <b>${fmt(cnt)}</b><br>Sekber SPAB: ${sekTxt}</div>`).openPopup();
+      });
+
+      if (spabLabelLayer && nama) {
+        const center = labelOverrides[k] ? L.latLng(labelOverrides[k][0], labelOverrides[k][1]) : layer.getBounds().getCenter();
+        const icon = L.divIcon({ className: 'kabupaten-label-wrap', html: `<span class="kabupaten-label">${esc(nama)}</span>`, iconSize: null });
+        L.marker(center, { icon, interactive: false }).addTo(spabLabelLayer);
+      }
+    });
+  }
+
+  function initSpabMap() {
+    const el = $('spabMap');
+    if (!el || typeof L === 'undefined') return;
+    if (spabMap) {
+      setTimeout(() => { spabMap.invalidateSize(); updateSpabMap(); }, 100);
+      return;
+    }
+    spabMap = L.map(el, { zoomControl: true, scrollWheelZoom: true }).setView([-7.2, 110.2], 7);
+    spabLabelLayer = L.layerGroup().addTo(spabMap);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(spabMap);
+    loadJatengGeojson().then(geo => {
+      spabGeoLayer = L.geoJSON(geo, { style: { fillColor: '#cbd5e1', weight: 1.2, color: '#fff', fillOpacity: 0.7 } }).addTo(spabMap);
+      updateSpabMap();
+      const jtLayers = [];
+      spabGeoLayer.eachLayer(layer => {
+        const p = layer.feature?.properties || {};
+        if (String(p.WADMPR || '').trim().toUpperCase() === 'JAWA TENGAH' || String(p.KDPKAB || '').startsWith('33.')) jtLayers.push(layer);
+      });
+      if (jtLayers.length) {
+        const fg = L.featureGroup(jtLayers);
+        spabMap.fitBounds(fg.getBounds(), { padding: [8, 8], maxZoom: 9 });
+      }
+      setTimeout(() => spabMap?.invalidateSize(), 120);
+    }).catch(err => console.warn('Peta SPAB gagal memuat GeoJSON:', err));
+  }
+
+  function getFilteredSpabRows() {
+    const q = n($('spabSearch')?.value || '');
+    const fKab = $('spabFilterKab')?.value || '';
+    const fYear = $('spabFilterYear')?.value || '';
+    const fKew = $('spabFilterKew')?.value || '';
+    const fJen = $('spabFilterJenjang')?.value || '';
+    const fBen = $('spabFilterBentuk')?.value || '';
+    const fFund = $('spabFilterFund')?.value || '';
+    return activeSpabRows().filter(r => {
+      if (fKab && normKabSpab(r.kab) !== normKabSpab(fKab)) return false;
+      if (fYear && String(r.tahun) !== String(fYear)) return false;
+      if (fKew && r.kewenangan !== fKew) return false;
+      if (fJen && r.jenjang !== fJen) return false;
+      if (fBen && r.bentukKey !== normBentukKey(fBen)) return false;
+      if (fFund && r.sumber !== fFund) return false;
+      if (q) {
+        const hay = `${r.sekolah} ${r.kab} ${r.kewenangan} ${r.jenjang} ${r.bentuk} ${r.ancaman} ${r.sumber} ${r.ket}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderSpabTable() {
+    const table = $('spabTable');
+    if (!table) return;
+    const rows = getFilteredSpabRows().slice();
+    rows.sort((a, b) => {
+      let av = a[sortKey] ?? '', bv = b[sortKey] ?? '';
+      if (sortKey === 'no' || sortKey === 'tahun' || sortKey === 'peserta') {
+        av = Number(av) || 0; bv = Number(bv) || 0;
+        return sortDir === 'asc' ? av - bv : bv - av;
+      }
+      const cmp = String(av).localeCompare(String(bv), 'id', { numeric: true, sensitivity: 'base' });
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+
+    const total = rows.length;
+    const perPage = pageSize === 'ALL' ? Math.max(1, total) : (Number(pageSize) || 10);
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    if (curPage > totalPages) curPage = totalPages;
+    if (curPage < 1) curPage = 1;
+    const start = (curPage - 1) * perPage;
+    const slice = pageSize === 'ALL' ? rows : rows.slice(start, start + perPage);
+
+    const th = (label, key) => `<button type="button" class="table-sort-btn" data-spab-sort="${key}">${esc(label)} <span>${sortKey === key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}</span></button>`;
+    table.querySelector('thead').innerHTML = `<tr>
+      <th>${th('No', 'no')}</th><th>${th('Kab./Kota', 'kab')}</th><th>${th('Nama Sekolah', 'sekolah')}</th>
+      <th>${th('Kewenangan', 'kewenangan')}</th><th>${th('Jenjang', 'jenjang')}</th><th>${th('Bentuk', 'bentuk')}</th>
+      <th>${th('Tahun', 'tahun')}</th><th>${th('Sumber Dana', 'sumber')}</th><th>${th('Dokumen', 'dokLabel')}</th>
+    </tr>`;
+
+    table.querySelector('tbody').innerHTML = slice.length
+      ? slice.map((r, i) => {
+          const dokCell = r.dokUrl
+            ? `<a class="lidi-sk-link" href="${esc(r.dokUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Lihat Dok ↗</a>`
+            : (r.dokLabel ? esc(r.dokLabel) : '—');
+          return `<tr class="clickrow" data-spab-row-idx="${r.no}">
+            <td>${esc(r.no)}</td><td>${esc(r.kab || '—')}</td><td>${esc(r.sekolah)}</td>
+            <td>${esc(r.kewenangan || '—')}</td><td>${esc(r.jenjang || '—')}</td><td>${esc(r.bentuk || '—')}</td>
+            <td>${esc(r.tahun || '—')}</td><td>${esc(r.sumber || '—')}</td><td>${dokCell}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="9">Tidak ada data sekolah SPAB yang sesuai filter.</td></tr>';
+
+    if ($('spabInfo')) {
+      $('spabInfo').textContent = total === 0
+        ? `Menampilkan 0 dari ${fmt(spabRows.length)} sekolah SPAB`
+        : `Menampilkan ${fmt(start + 1)}–${fmt(start + slice.length)} dari ${fmt(total)} sekolah SPAB`;
+    }
+    if ($('spabPageIndicator')) $('spabPageIndicator').textContent = `Halaman ${curPage} dari ${totalPages}`;
+    if ($('spabPrevBtn')) $('spabPrevBtn').disabled = curPage <= 1;
+    if ($('spabNextBtn')) $('spabNextBtn').disabled = curPage >= totalPages;
+  }
+
+  function openSpabDetail(rowNo) {
+    const r = spabRows.find(x => Number(x.no) === Number(rowNo));
+    const modal = $('spabDetailModal');
+    const grid = $('spabDetailGrid');
+    if (!r || !modal || !grid) return;
+    if ($('spabDetailTitle')) $('spabDetailTitle').textContent = r.sekolah;
+    const fields = [
+      ['No.', r.no],
+      ['Kabupaten / Kota', r.kab],
+      ['Nama Sekolah', r.sekolah],
+      ['Tanggal Pembentukan', formatSpabDate(r.tanggal)],
+      ['Tahun', r.tahun || '—'],
+      ['Kewenangan', r.kewenangan || '—'],
+      ['Jenjang Pendidikan', r.jenjang || '—'],
+      ['Bentuk Sekolah', r.bentuk || '—'],
+      ['Ancaman', r.ancaman || '—'],
+      ['Sumber Dana', r.sumber || '—'],
+      ['Keterangan Sumber Dana', r.ketSumber || '—'],
+      ['Jumlah Peserta', r.peserta ? `${fmt(r.peserta)} orang` : '—'],
+      ['Dokumen', r.dokUrl ? `<a class="lidi-sk-link" href="${esc(r.dokUrl)}" target="_blank" rel="noopener noreferrer">Buka Dokumen ↗</a>` : (r.dokLabel || '—'), true],
+      ['Keterangan', r.ket || '—']
+    ];
+    grid.innerHTML = fields.map(([lbl, val, raw]) =>
+      `<div class="detailitem"><label>${esc(lbl)}</label><div>${raw ? val : esc(val || '—')}</div></div>`
+    ).join('');
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function renderSekberTable() {
+    const table = $('spabSekberTable');
+    if (!table) return;
+    const q = n($('spabSekberSearch')?.value || '');
+    const st = $('spabSekberStatus')?.value || '';
+    const gk = globalKab ? normKabSpab(globalKab) : '';
+    const rows = sekberRows.filter(r => {
+      if (gk && r.kabKey !== gk && !r.isProv) return false;
+      if (st === 'TERBENTUK' && !r.terbentuk) return false;
+      if (st === 'BELUM' && r.terbentuk) return false;
+      if (q) {
+        const hay = `${r.kab} ${r.noSk} ${r.pejabat} ${r.penandatangan} ${r.periode}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).slice();
+
+    rows.sort((a, b) => {
+      if (sekberSortKey === 'no') {
+        return sekberSortDir === 'asc' ? a.no - b.no : b.no - a.no;
+      }
+      if (sekberSortKey === 'terbentuk') {
+        const av = a.terbentuk ? 1 : 0, bv = b.terbentuk ? 1 : 0;
+        return sekberSortDir === 'asc' ? bv - av : av - bv;
+      }
+      const cmp = String(a[sekberSortKey] || '').localeCompare(String(b[sekberSortKey] || ''), 'id', { numeric: true, sensitivity: 'base' });
+      return sekberSortDir === 'asc' ? cmp : -cmp;
+    });
+
+    const th = (label, key) => `<button type="button" class="table-sort-btn" data-sekber-sort="${key}">${esc(label)} <span>${sekberSortKey === key ? (sekberSortDir === 'asc' ? '▲' : '▼') : '↕'}</span></button>`;
+    table.querySelector('thead').innerHTML = `<tr>
+      <th>${th('No', 'no')}</th><th>${th('Provinsi / Kab./Kota', 'kab')}</th><th>${th('Status', 'terbentuk')}</th>
+      <th>${th('No. SK', 'noSk')}</th><th>${th('Tanggal SK', 'tglSk')}</th><th>${th('Nama Pejabat', 'pejabat')}</th>
+      <th>${th('Periode', 'periode')}</th><th>SK</th>
+    </tr>`;
+    table.querySelector('tbody').innerHTML = rows.length
+      ? rows.map(r => {
+          const skCell = r.skUrl
+            ? `<a class="lidi-sk-link" href="${esc(r.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK ↗</a>`
+            : '—';
+          const badge = r.terbentuk
+            ? '<span class="spab-status-badge ok">TERBENTUK</span>'
+            : '<span class="spab-status-badge no">BELUM</span>';
+          return `<tr${r.isProv ? ' class="spab-prov-row"' : ''}>
+            <td>${esc(r.no)}</td><td>${esc(r.kab)}</td><td>${badge}</td>
+            <td>${esc(r.noSk || '—')}</td><td>${esc(formatSpabDate(r.tglSk))}</td>
+            <td>${esc(r.pejabat || '—')}</td><td>${esc(r.periode || '—')}</td><td>${skCell}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="8">Tidak ada data Sekber yang sesuai filter.</td></tr>';
+
+    if ($('spabSekberInfo')) {
+      const okCnt = rows.filter(r => r.terbentuk).length;
+      $('spabSekberInfo').textContent = `Menampilkan ${fmt(rows.length)} wilayah (${fmt(okCnt)} terbentuk, ${fmt(rows.length - okCnt)} belum)`;
+    }
+  }
+
+  function renderAll() {
+    renderKpis();
+    renderCapaian();
+    renderCharts();
+    renderSpabTable();
+    renderSekberTable();
+    if (spabMap) updateSpabMap();
+    if ($('spabUpdate') && spabUpdateLabel) $('spabUpdate').textContent = spabUpdateLabel;
+  }
+
+  function readCache() {
+    try {
+      const raw = sessionStorage.getItem(SPAB_CFG.cacheKey);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || !obj.ts || Date.now() - obj.ts > SPAB_CFG.cacheTtl) return null;
+      return obj.data;
+    } catch (_) { return null; }
+  }
+
+  function writeCache() {
+    try {
+      sessionStorage.setItem(SPAB_CFG.cacheKey, JSON.stringify({
+        ts: Date.now(),
+        data: { spabRows, sekberRows, rekapRows, spabUpdateLabel }
+      }));
+    } catch (_) {}
+  }
+
+  function loadSpab(force) {
+    if (loading) return;
+    if (!force) {
+      const cached = readCache();
+      if (cached && Array.isArray(cached.spabRows) && cached.spabRows.length) {
+        spabRows = cached.spabRows;
+        sekberRows = cached.sekberRows || [];
+        rekapRows = cached.rekapRows || [];
+        spabUpdateLabel = cached.spabUpdateLabel || '';
+        loaded = true;
+        initGlobalDropdown();
+        populateTableFilters();
+        renderAll();
+        initSpabMap();
+        setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+        return;
+      }
+    }
+
+    loading = true;
+    setStatus(null, 'Memuat data SPAB...');
+    Promise.all([
+      fetchSheet(SPAB_CFG.sheetSpab, { noCache: force, withLinks: true, linkCol: 11 }),
+      fetchSheet(SPAB_CFG.sheetSekber, { noCache: force, withLinks: true, linkCol: 7 }),
+      fetchSheet(SPAB_CFG.sheetRekap, { noCache: force })
+    ])
+      .then(([dSpab, dSekber, dRekap]) => {
+        spabRows = parseSpabData(dSpab);
+        sekberRows = parseSekberData(dSekber);
+        rekapRows = parseRekapData(dRekap);
+        loaded = true;
+        writeCache();
+        initGlobalDropdown();
+        populateTableFilters();
+        renderAll();
+        initSpabMap();
+        setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+      })
+      .catch(err => {
+        const msg = (err && err.message) || 'Gagal memuat data SPAB.';
+        setStatus(false, 'Gagal memuat SPAB');
+        const tbody = $('spabTable')?.querySelector('tbody');
+        if (tbody) tbody.innerHTML = `<tr><td colspan="9">${esc(msg)} — pastikan <b>Code.gs</b> terbaru sudah di-deploy ulang (<i>Manage deployments → Edit → New version</i>).</td></tr>`;
+        toast('Data SPAB gagal dimuat: ' + msg);
+      })
+      .finally(() => { loading = false; });
+  }
+
+  function bindEvents() {
+    if (bound) return;
+    bound = true;
+
+    const gKab = $('spabGlobalKab');
+    if (gKab) gKab.addEventListener('change', () => { globalKab = gKab.value || ''; curPage = 1; populateTableFilters(); renderAll(); });
+    const refresh = $('spabRefresh');
+    if (refresh) refresh.addEventListener('click', () => { try { sessionStorage.removeItem(SPAB_CFG.cacheKey); } catch (_) {} loaded = false; loadSpab(true); });
+
+    const mapModeEl = $('spabMapMode');
+    if (mapModeEl) mapModeEl.addEventListener('change', () => { mapMode = mapModeEl.value || 'sekber'; updateSpabMap(); });
+
+    ['spabSearch','spabFilterKab','spabFilterYear','spabFilterKew','spabFilterJenjang','spabFilterBentuk','spabFilterFund'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener(id === 'spabSearch' ? 'input' : 'change', () => { curPage = 1; renderSpabTable(); });
+    });
+    const reset = $('spabResetBtn');
+    if (reset) reset.addEventListener('click', () => {
+      ['spabSearch','spabFilterKab','spabFilterYear','spabFilterKew','spabFilterJenjang','spabFilterBentuk','spabFilterFund'].forEach(id => { if ($(id)) $(id).value = ''; });
+      curPage = 1; renderSpabTable();
+    });
+    const ps = $('spabPageSize');
+    if (ps) ps.addEventListener('change', () => { pageSize = ps.value === 'ALL' ? 'ALL' : (Number(ps.value) || 10); curPage = 1; renderSpabTable(); });
+    const prev = $('spabPrevBtn'), next = $('spabNextBtn');
+    if (prev) prev.addEventListener('click', () => { if (curPage > 1) { curPage--; renderSpabTable(); } });
+    if (next) next.addEventListener('click', () => { curPage++; renderSpabTable(); });
+
+    const sSearch = $('spabSekberSearch'), sStat = $('spabSekberStatus'), sReset = $('spabSekberResetBtn');
+    if (sSearch) sSearch.addEventListener('input', renderSekberTable);
+    if (sStat) sStat.addEventListener('change', renderSekberTable);
+    if (sReset) sReset.addEventListener('click', () => { if (sSearch) sSearch.value = ''; if (sStat) sStat.value = ''; renderSekberTable(); });
+
+    const kabAllBtn = $('spabKabAllBtn');
+    if (kabAllBtn) kabAllBtn.addEventListener('click', () => {
+      const m = $('spabKabModal'); if (!m) return;
+      m.classList.add('show'); m.setAttribute('aria-hidden', 'false');
+      setTimeout(renderKabModalChart, 60);
+    });
+    const kabSort = $('spabKabModalSort');
+    if (kabSort) kabSort.addEventListener('change', renderKabModalChart);
+
+    document.addEventListener('click', e => {
+      const capBtn = e.target.closest?.('[data-spab-cap]');
+      if (capBtn) {
+        activeCapTab = capBtn.getAttribute('data-spab-cap') || 'kewenangan';
+        document.querySelectorAll('[data-spab-cap]').forEach(b => b.classList.toggle('active', b === capBtn));
+        renderCapaian();
+        return;
+      }
+      const tabBtn = e.target.closest?.('[data-spab-tab]');
+      if (tabBtn) {
+        activeDataTab = tabBtn.getAttribute('data-spab-tab') || 'sekolah';
+        document.querySelectorAll('[data-spab-tab]').forEach(b => b.classList.toggle('active', b === tabBtn));
+        if ($('spabSekolahPane')) $('spabSekolahPane').hidden = activeDataTab !== 'sekolah';
+        if ($('spabSekberPane')) $('spabSekberPane').hidden = activeDataTab !== 'sekber';
+        return;
+      }
+      const sSort = e.target.closest?.('[data-spab-sort]');
+      if (sSort) {
+        const k = sSort.getAttribute('data-spab-sort');
+        if (sortKey === k) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+        else { sortKey = k; sortDir = 'asc'; }
+        curPage = 1; renderSpabTable(); return;
+      }
+      const skSort = e.target.closest?.('[data-sekber-sort]');
+      if (skSort) {
+        const k = skSort.getAttribute('data-sekber-sort');
+        if (sekberSortKey === k) sekberSortDir = sekberSortDir === 'asc' ? 'desc' : 'asc';
+        else { sekberSortKey = k; sekberSortDir = 'asc'; }
+        renderSekberTable(); return;
+      }
+      const row = e.target.closest?.('[data-spab-row-idx]');
+      if (row) { openSpabDetail(row.getAttribute('data-spab-row-idx')); return; }
+      if (e.target.closest?.('#closeSpabDetail') || e.target.id === 'spabDetailModal') {
+        const m = $('spabDetailModal'); if (m) { m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+        return;
+      }
+      if (e.target.closest?.('#closeSpabKabModal') || e.target.id === 'spabKabModal') {
+        const m = $('spabKabModal'); if (m) { m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+      }
+    });
+  }
+
+  window.initSpabPage = function () {
+    bindEvents();
+    if (!loaded) loadSpab(false);
+    else {
+      renderAll();
+      setTimeout(() => { spabMap?.invalidateSize(); updateSpabMap(); }, 150);
+    }
   };
 })();
