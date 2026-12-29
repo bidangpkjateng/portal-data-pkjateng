@@ -8,7 +8,8 @@ const ALLOWED_SHEETS_ = {
   '1clhhPSSb9z-tgGbpSNjk_fwWZjr02moi2qJneyWkzzQ': ['INPUT DATA', 'PRESENTASE DESTANA'],
   '1Sl4AsiUlha_bI9yoQFl4yweimjvLxH2lXFoVtra2l4M': ['INPUT DATA EWS'],
   '1nnO7OKeJUPxfuZZ3dUNaoT6uilUW1-t4ZueCcCotahw': ['INPUT DATA'],
-  '181d5X1Nf5riLo3YcOD7odwniF761vBONOirTsoCq2dQ': ['INPUT DATA', 'GABUNG DATA']
+  '181d5X1Nf5riLo3YcOD7odwniF761vBONOirTsoCq2dQ': ['INPUT DATA', 'GABUNG DATA'],
+  '1ojFW96oWMe6HXZ3nxkgMGMS8QVaRO15morfpWC-IKPg': ['INPUT DATA SPAB', 'DATA SEKBER', 'REKAP SEKOLAH']
 };
 
 const MAPS_FOLDER_ID_ = '1gdwHRBuA0ZOO42m8q-yIzouSSLBCkfCG';
@@ -28,15 +29,16 @@ function doGet(e) {
     const id = String(p.id || '').trim();
     const sheetName = String(p.sheet || '').trim();
     const noCache = String(p.nocache || '0') === '1';
+    const withLinks = String(p.links || '0') === '1';
     if (!id || !sheetName) return json_({ok:false,error:'Missing id or sheet'});
 
-    // Whitelist: hanya izinkan 4 spreadsheet resmi portal & sheet yang diizinkan.
+    // Whitelist: hanya izinkan spreadsheet resmi portal & sheet yang diizinkan.
     const allowedSheets = ALLOWED_SHEETS_[id];
     if (!allowedSheets || allowedSheets.indexOf(sheetName) < 0) {
       return json_({ok:false,error:'Akses spreadsheet/sheet tidak diizinkan'});
     }
 
-    const cacheKey = 'sheet_v1_' + id + '_' + sheetName;
+    const cacheKey = 'sheet_v1_' + id + '_' + sheetName + (withLinks ? '_links' : '');
     if (!noCache) {
       const cached = cacheGetChunked_(cacheKey);
       if (cached) return rawJson_(cached);
@@ -48,15 +50,54 @@ function doGet(e) {
 
     // getDataRange/getDisplayValues reads the actual grid, not the currently
     // visible rows. This is intentional: the website must ignore sheet filters.
-    const rows = sh.getDataRange().getDisplayValues();
+    const dataRange = sh.getDataRange();
+    const rows = dataRange.getDisplayValues();
     const headers = rows.length ? rows[0] : [];
-    const payload = JSON.stringify({ok:true, spreadsheetId:id, sheet:sheetName, headers:headers, rows:rows});
+    const outObj = {ok:true, spreadsheetId:id, sheet:sheetName, headers:headers, rows:rows};
+
+    // Opsional: baca URL hyperlink dari rich-text (dibutuhkan mis. SK Sekber & Dokumen SPAB)
+    if (withLinks) {
+      const colParam = String(p.linkcol || '').trim();
+      if (colParam !== '' && Number.isFinite(Number(colParam))) {
+        const colIdx = Math.max(0, Number(colParam));
+        const numRows = dataRange.getNumRows();
+        if (numRows > 0 && colIdx < dataRange.getNumColumns()) {
+          const rtvs = sh.getRange(dataRange.getRow(), dataRange.getColumn() + colIdx, numRows, 1).getRichTextValues();
+          outObj.linkCol = colIdx;
+          outObj.links = rtvs.map(row => extractRichTextLink_(row[0]));
+        } else {
+          outObj.linkCol = colIdx;
+          outObj.links = [];
+        }
+      } else {
+        const rtvGrid = dataRange.getRichTextValues();
+        outObj.links = rtvGrid.map(row => row.map(extractRichTextLink_));
+      }
+    }
+
+    const payload = JSON.stringify(outObj);
 
     cachePutChunked_(cacheKey, payload, CACHE_TTL_SEC_);
     return rawJson_(payload);
   } catch (err) {
     return json_({ok:false,error:String(err && err.message || err)});
   }
+}
+
+function extractRichTextLink_(rt) {
+  if (!rt) return '';
+  try {
+    const direct = rt.getLinkUrl();
+    if (direct) return String(direct).trim();
+    const runs = rt.getRuns();
+    if (runs && runs.length) {
+      for (let i = 0; i < runs.length; i++) {
+        const u = runs[i].getLinkUrl();
+        if (u) return String(u).trim();
+      }
+    }
+  } catch (_) {}
+  return '';
 }
 
 function cacheGetChunked_(baseKey) {
