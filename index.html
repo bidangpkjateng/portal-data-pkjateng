@@ -290,16 +290,18 @@
     <div class="charthead spab-cap-head">
       <div>
         <h3>Capaian SPAB per Kategori</h3>
-        <p id="spabCapNote">Perbandingan sekolah SPAB terhadap total satuan pendidikan Jawa Tengah (REKAP SEKOLAH).</p>
+        <p id="spabCapNote">Perbandingan sekolah SPAB terhadap total satuan pendidikan Jawa Tengah (REKAP KABKOT).</p>
       </div>
       <div class="spab-cat-tabs" role="tablist" aria-label="Pilih kategori capaian">
-        <button type="button" class="active" data-spab-cap="kewenangan">Kewenangan</button>
+        <button type="button" class="active" data-spab-cap="pembina">Pembina</button>
         <button type="button" data-spab-cap="jenjang">Jenjang Pendidikan</button>
         <button type="button" data-spab-cap="bentuk">Bentuk Sekolah</button>
+        <button type="button" data-spab-cap="status">Status</button>
       </div>
     </div>
     <div id="spabCapSummary" class="spab-cap-summary"></div>
     <div id="spabCapRows" class="spab-cap-rows"><div class="spab-empty-inline">Memuat data rekap sekolah...</div></div>
+    <div class="spab-cap-more-wrap"><button type="button" class="chartlink" id="spabCapMoreBtn" hidden>Lihat semua bentuk</button></div>
   </div>
 
   <div class="cols charts2 spab-charts">
@@ -308,7 +310,7 @@
   </div>
 
   <div class="cols charts2 spab-charts">
-    <div class="panel chartpanel"><div class="charthead"><div><h3 id="spabDistTitle">Sebaran per Jenjang Pendidikan</h3><p id="spabDistSub">Distribusi sekolah SPAB menurut jenjang pendidikan</p></div><select id="spabDistMode" class="map-doc-filter" aria-label="Pilih kategori sebaran"><option value="jenjang" selected>Jenjang Pendidikan</option><option value="kewenangan">Kewenangan</option><option value="bentuk">Bentuk Sekolah</option></select></div><div class="spab-chart-box"><canvas id="spabJenjangChart"></canvas></div></div>
+    <div class="panel chartpanel"><div class="charthead"><div><h3 id="spabDistTitle">Sebaran per Jenjang Pendidikan</h3><p id="spabDistSub">Distribusi sekolah SPAB menurut jenjang pendidikan</p></div><select id="spabDistMode" class="map-doc-filter" aria-label="Pilih kategori sebaran"><option value="jenjang" selected>Jenjang Pendidikan</option><option value="pembina">Pembina</option><option value="bentuk">Bentuk Sekolah</option><option value="status">Status</option></select></div><div class="spab-chart-box"><canvas id="spabJenjangChart"></canvas></div></div>
     <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran SPAB per Kab./Kota</h3><p>10 kabupaten/kota dengan jumlah SPAB terbanyak</p></div><button class="chartlink" type="button" id="spabKabAllBtn">Lihat semua</button></div><div class="spab-chart-box"><canvas id="spabKabChart"></canvas></div></div>
   </div>
 
@@ -322,7 +324,7 @@
         <div class="spab-map-actions">
           <select id="spabMapMode" class="map-doc-filter" aria-label="Mode peta SPAB">
             <option value="sekber">Status Sekber SPAB</option>
-            <option value="jumlah">Sebaran Sekolah SPAB</option>
+            <option value="jumlah">Persentase Sekolah SPAB</option>
           </select>
           <button type="button" class="map-expand-btn" id="spabMapExpand">⛶ Perbesar</button>
         </div>
@@ -360,7 +362,7 @@
         <input id="spabSearch" type="search" placeholder="🔎 Cari nama sekolah, kab./kota, ancaman, sumber dana...">
         <select id="spabFilterKab"><option value="">Semua Kab./Kota</option></select>
         <select id="spabFilterYear"><option value="">Semua Tahun</option></select>
-        <select id="spabFilterKew"><option value="">Semua Kewenangan</option></select>
+        <select id="spabFilterKew"><option value="">Semua Pembina</option></select>
         <select id="spabFilterJenjang"><option value="">Semua Jenjang</option></select>
         <select id="spabFilterBentuk"><option value="">Semua Bentuk</option></select>
         <select id="spabFilterFund"><option value="">Semua Sumber Dana</option></select>
@@ -386,7 +388,7 @@
     </div>
   </div>
 
-  <div class="updatebar">Data SPAB diperbarui: <b id="spabUpdate">—</b> <span>•</span> Sumber data: Google Sheets (<b>INPUT DATA SPAB</b>, <b>DATA SEKBER</b>, <b>REKAP SEKOLAH</b>)</div>
+  <div class="updatebar">Data SPAB diperbarui: <b id="spabUpdate">—</b> <span>•</span> Sumber data: Google Sheets (<b>INPUT DATA SPAB</b>, <b>DATA SEKBER</b>, <b>REKAP KABKOT</b>)</div>
 </section>
 <section id="lidi" class="page">
   <div class="intro module-head">
