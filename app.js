@@ -2061,12 +2061,15 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     const spabDisplay = hasLiveSpab ? liveSpabCount : (Number(snap.spabCount) || 0);
     const spabLoading = !hasLiveSpab && !snap.spabCount;
 
+    const spabSummaryLive = typeof window.getSpabDashSummary === 'function' ? window.getSpabDashSummary() : null;
+    const spabSummary = spabSummaryLive || snap.spabSummary || null;
     if (hasLiveDestana || hasLiveEws || hasLiveSpab) {
       const patch = {};
       if (hasLiveDestana && destLive > 0) patch.destanaCount = destLive;
       if (hasLiveEws && ewsLive > 0) patch.ewsCount = ewsLive;
       if (hasLiveEws) patch.ewsTypes = dashEwsTypes();
       if (hasLiveSpab) patch.spabCount = liveSpabCount;
+      if (spabSummaryLive) patch.spabSummary = spabSummaryLive;
       if (hasLivePct) patch.pctByKab = pctByKab;
       if (Object.keys(patch).length) saveDashSnapshot(patch);
     }
@@ -2082,6 +2085,42 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     if($('dashSpab')){
       setSkel('dashSpab', spabLoading);
       $('dashSpab').textContent = spabLoading ? '—' : fmt(spabDisplay);
+    }
+    // Panel ringkasan SPAB di bawah DESTANA
+    if ($('dashSpabTotal')) {
+      setSkel('dashSpabTotal', !spabSummary);
+      $('dashSpabTotal').textContent = spabSummary ? fmt(spabSummary.total) : '—';
+    }
+    if ($('dashSpabTotalSub')) {
+      $('dashSpabTotalSub').textContent = (spabSummary && spabSummary.refTotal > 0)
+        ? `Total SPAB (${(spabSummary.total / spabSummary.refTotal * 100).toFixed(2).replace('.', ',')}%)`
+        : 'Total SPAB';
+    }
+    if ($('dashSpabSekber')) {
+      setSkel('dashSpabSekber', !spabSummary);
+      $('dashSpabSekber').textContent = spabSummary ? `${fmt(spabSummary.sekberOk)} / ${fmt(spabSummary.sekberTotal)}` : '—';
+    }
+    if ($('dashSpabKabs')) {
+      setSkel('dashSpabKabs', !spabSummary);
+      $('dashSpabKabs').textContent = spabSummary ? `${fmt(spabSummary.kabCount)} / 35` : '—';
+    }
+    if ($('dashSpabJenjangRows')) {
+      if (spabSummary && Array.isArray(spabSummary.jenjang)) {
+        $('dashSpabJenjangRows').innerHTML = spabSummary.jenjang.map(j => {
+          const pct = j.ref > 0 ? (j.spab / j.ref * 100) : 0;
+          const pctTxt = j.ref > 0 ? `${pct < 0.01 && pct > 0 ? '<0,01' : pct.toFixed(2).replace('.', ',')}%` : '—';
+          const bw = j.ref > 0 && j.spab > 0 ? Math.max(2, Math.min(100, pct)) : 0;
+          return `<div class="spab-dash-row">
+            <div class="spab-dash-row-h">
+              <span><b>${esc(j.label)}</b><small>${esc(j.desc || '')}</small></span>
+              <span>${fmt(j.spab)}${j.ref > 0 ? ' / ' + fmt(j.ref) : ''}<em>${pctTxt}</em></span>
+            </div>
+            <div class="spab-dash-bar"><i style="width:${bw}%"></i></div>
+          </div>`;
+        }).join('');
+      } else {
+        $('dashSpabJenjangRows').innerHTML = Array.from({ length: 4 }, () => `<div class="spab-dash-row"><span class="rank-skel" style="height:16px"></span></div>`).join('');
+      }
     }
     if($('dashEws')){
       setSkel('dashEws', ewsLoading);
@@ -2166,9 +2205,32 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     // DESTANA chart
     const dctx=$('dashDestanaChart');
     if(dctx){destroyDashChart('destana');const pairs=dashDestanaByKab();dashboardCharts.destana=new Chart(dctx,{type:'bar',data:{labels:pairs.map(x=>x[0]),datasets:[{data:pairs.map(x=>x[1]),backgroundColor:'#5BB7DF',borderRadius:5,maxBarThickness:22}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${fmt(c.raw)} DESTANA`}}},scales:{x:{beginAtZero:true,ticks:{precision:0}},y:{ticks:{font:{size:9}}}}}});}
-    // LIDI yearly chart
+    // LIDI yearly chart (dengan angka di atas tiap titik)
     const lctx=$('dashLidiChart');
-    if(lctx){destroyDashChart('lidi');const pairs=dashLidiByYear();dashboardCharts.lidi=new Chart(lctx,{type:'line',data:{labels:pairs.map(x=>x[0]),datasets:[{data:pairs.map(x=>x[1]),borderColor:'#2F80ED',backgroundColor:'#2F80ED',pointRadius:3,pointHoverRadius:5,tension:.25,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} unit LIDI`}}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{font:{size:9}}}}}});}
+    if(lctx){
+      destroyDashChart('lidi');
+      const pairs=dashLidiByYear();
+      const lidiLineValPlugin={
+        id:'dashLidiLineVals',
+        afterDatasetsDraw(chart){
+          const meta=chart.getDatasetMeta(0);
+          if(!meta||!meta.data)return;
+          const data=chart.data.datasets[0].data||[];
+          const {ctx}=chart;
+          ctx.save();
+          ctx.font='700 10px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+          ctx.fillStyle='#172033';
+          ctx.textAlign='center';
+          ctx.textBaseline='bottom';
+          meta.data.forEach((pt,i)=>{
+            const val=Number(data[i])||0;
+            if(val>0) ctx.fillText(String(val),pt.x,pt.y-6);
+          });
+          ctx.restore();
+        }
+      };
+      dashboardCharts.lidi=new Chart(lctx,{type:'line',data:{labels:pairs.map(x=>x[0]),datasets:[{data:pairs.map(x=>x[1]),borderColor:'#2F80ED',backgroundColor:'#2F80ED',pointRadius:3.5,pointHoverRadius:5,tension:.25,fill:false}]},plugins:[lidiLineValPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:18,right:6,left:6}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw} unit LIDI`}}},scales:{y:{beginAtZero:true,grace:'18%',ticks:{precision:0}},x:{ticks:{font:{size:9}}}}}});
+    }
     // EWS type chart
     const ectx=$('dashEwsChart');
     if(ectx){
@@ -4700,6 +4762,35 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
   window.getSpabTotalCount = function () {
     return Array.isArray(spabRows) ? spabRows.length : 0;
+  };
+  window.getSpabDashSummary = function () {
+    if (!Array.isArray(spabRows) || !spabRows.length) return null;
+    const refByJenjang = {};
+    let refTotal = 0;
+    rekapRows.forEach(r => {
+      refTotal += r.jumlah;
+      if (r.jenjang) refByJenjang[r.jenjang] = (refByJenjang[r.jenjang] || 0) + r.jumlah;
+    });
+    const spabByJenjang = {};
+    spabRows.forEach(r => {
+      const k = r.jenjang || 'Lainnya';
+      spabByJenjang[k] = (spabByJenjang[k] || 0) + 1;
+    });
+    const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+    const jenjang = order.map(k => ({
+      label: k,
+      desc: JENJANG_DESC[k] || '',
+      spab: spabByJenjang[k] || 0,
+      ref: refByJenjang[k] || 0
+    }));
+    return {
+      total: spabRows.length,
+      refTotal,
+      sekberOk: sekberRows.filter(r => r.terbentuk).length,
+      sekberTotal: sekberRows.length || 36,
+      kabCount: new Set(spabRows.map(r => r.kabKey).filter(Boolean)).size,
+      jenjang
+    };
   };
   window.ensureSpabLoaded = function () {
     if (!loaded && !loading) loadSpab(false, true);
