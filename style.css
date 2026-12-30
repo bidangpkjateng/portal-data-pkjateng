@@ -1088,3 +1088,30 @@ body.map-expanded-open{overflow:hidden;}
   .spab-map{height:330px}
   .spab-chart-box{height:270px}
 }
+
+/* Highlight mencolok untuk Filter Wilayah Global yang sedang aktif (DESTANA, EWS, SPAB, Dokumen) */
+.global-filter,.dok-global-filter{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.global-filter.is-filtered,.dok-global-filter.is-filtered{
+  background:linear-gradient(90deg,#fff7ed,#ffedd5)!important;
+  border:2px solid #ea580c!important;
+  box-shadow:0 6px 18px rgba(234,88,12,.16)!important;
+}
+.global-filter.is-filtered .eyebrow{color:#c2410c!important}
+.global-filter.is-filtered b,.dok-global-filter.is-filtered .doc-global-title strong{color:#7c2d12!important}
+.global-filter.is-filtered select,.dok-global-filter.is-filtered select{
+  background:#ea580c!important;
+  color:#fff!important;
+  border:2px solid #c2410c!important;
+  font-weight:800!important;
+  letter-spacing:.2px;
+  box-shadow:0 3px 10px rgba(234,88,12,.25);
+}
+.global-filter.is-filtered select option,.dok-global-filter.is-filtered select option{
+  background:#fff;
+  color:#172033;
+  font-weight:600;
+}
+
+/* Keterangan singkat jenjang pendidikan di Capaian SPAB */
+.spab-cap-label-wrap{display:flex;flex-direction:column;gap:1px;min-width:0}
+.spab-cap-desc{font-size:9.5px;color:#64748b;font-weight:500;line-height:1.25}
