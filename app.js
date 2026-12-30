@@ -2056,11 +2056,17 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     const ewsDisplay = hasLiveEws ? ewsLive : (Number(snap.ewsCount) || 0);
     const ewsLoading = !hasLiveEws && !snap.ewsCount;
 
-    if (hasLiveDestana || hasLiveEws) {
+    const liveSpabCount = typeof window.getSpabTotalCount === 'function' ? window.getSpabTotalCount() : 0;
+    const hasLiveSpab = liveSpabCount > 0;
+    const spabDisplay = hasLiveSpab ? liveSpabCount : (Number(snap.spabCount) || 0);
+    const spabLoading = !hasLiveSpab && !snap.spabCount;
+
+    if (hasLiveDestana || hasLiveEws || hasLiveSpab) {
       const patch = {};
       if (hasLiveDestana && destLive > 0) patch.destanaCount = destLive;
       if (hasLiveEws && ewsLive > 0) patch.ewsCount = ewsLive;
       if (hasLiveEws) patch.ewsTypes = dashEwsTypes();
+      if (hasLiveSpab) patch.spabCount = liveSpabCount;
       if (hasLivePct) patch.pctByKab = pctByKab;
       if (Object.keys(patch).length) saveDashSnapshot(patch);
     }
@@ -2073,6 +2079,10 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
       $('dashDestana').textContent = destLoading ? '—' : fmt(destDisplay);
     }
     if($('dashLidi'))$('dashLidi').textContent=fmt(lidiCount);
+    if($('dashSpab')){
+      setSkel('dashSpab', spabLoading);
+      $('dashSpab').textContent = spabLoading ? '—' : fmt(spabDisplay);
+    }
     if($('dashEws')){
       setSkel('dashEws', ewsLoading);
       $('dashEws').textContent = ewsLoading ? '—' : fmt(ewsDisplay);
@@ -2178,6 +2188,7 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     try{loadEWS();}catch(_){ }
     try{window.renderLidi?.();}catch(_){ }
     try{window.renderDokumen?.();}catch(_){ }
+    try{window.ensureSpabLoaded?.();}catch(_){ }
     [300,900,1800,3000].forEach(ms=>setTimeout(()=>{if($('dashboard')?.classList.contains('active'))renderDashboard();},ms));
   }
 
@@ -4497,7 +4508,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     } catch (_) {}
   }
 
-  function loadSpab(force) {
+  function loadSpab(force, silent) {
     if (loading) return;
     if (!force) {
       const cached = readCache();
@@ -4507,17 +4518,20 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         rekapRows = cached.rekapRows || [];
         spabUpdateLabel = cached.spabUpdateLabel || '';
         loaded = true;
-        initGlobalDropdown();
-        populateTableFilters();
-        renderAll();
-        initSpabMap();
-        setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+        if (!silent) {
+          initGlobalDropdown();
+          populateTableFilters();
+          renderAll();
+          initSpabMap();
+          setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+        }
+        try { if ($('dashboard')?.classList.contains('active') && typeof renderDashboard === 'function') renderDashboard(); } catch (_) {}
         return;
       }
     }
 
     loading = true;
-    setStatus(null, 'Memuat data SPAB...');
+    if (!silent) setStatus(null, 'Memuat data SPAB...');
     Promise.all([
       fetchSheet(SPAB_CFG.sheetSpab, { noCache: force, withLinks: true, linkCol: 11 }),
       fetchSheet(SPAB_CFG.sheetSekber, { noCache: force, withLinks: true, linkCol: 7 }),
@@ -4529,20 +4543,51 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         rekapRows = parseRekapData(dRekap);
         loaded = true;
         writeCache();
-        initGlobalDropdown();
-        populateTableFilters();
-        renderAll();
-        initSpabMap();
-        setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+        if (!silent) {
+          initGlobalDropdown();
+          populateTableFilters();
+          renderAll();
+          initSpabMap();
+          setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
+        }
+        try { if ($('dashboard')?.classList.contains('active') && typeof renderDashboard === 'function') renderDashboard(); } catch (_) {}
       })
       .catch(err => {
         const msg = (err && err.message) || 'Gagal memuat data SPAB.';
-        setStatus(false, 'Gagal memuat SPAB');
-        const tbody = $('spabTable')?.querySelector('tbody');
-        if (tbody) tbody.innerHTML = `<tr><td colspan="9">${esc(msg)} — pastikan <b>Code.gs</b> terbaru sudah di-deploy ulang (<i>Manage deployments → Edit → New version</i>).</td></tr>`;
-        toast('Data SPAB gagal dimuat: ' + msg);
+        if (!silent) {
+          setStatus(false, 'Gagal memuat SPAB');
+          const tbody = $('spabTable')?.querySelector('tbody');
+          if (tbody) tbody.innerHTML = `<tr><td colspan="9">${esc(msg)} — pastikan <b>Code.gs</b> terbaru sudah di-deploy ulang (<i>Manage deployments → Edit → New version</i>).</td></tr>`;
+          toast('Data SPAB gagal dimuat: ' + msg);
+        }
       })
       .finally(() => { loading = false; });
+  }
+
+  function closeExpandedSpabPanels() {
+    const mapP = $('spabMapPanel'), inaP = $('spabInariskPanel'), bd = $('spabExpandBackdrop');
+    const wasMap = mapP?.classList.contains('is-expanded');
+    mapP?.classList.remove('is-expanded');
+    inaP?.classList.remove('is-expanded');
+    if (bd) bd.hidden = true;
+    document.body.classList.remove('map-expanded-open');
+    if ($('spabMapExpand')) $('spabMapExpand').textContent = '⛶ Perbesar';
+    if ($('spabInariskExpand')) $('spabInariskExpand').textContent = '⛶ Perbesar';
+    if (wasMap) setTimeout(() => { try { spabMap?.invalidateSize(); } catch (_) {} }, 120);
+  }
+
+  function toggleExpandSpabPanel(panelId, btnId) {
+    const panel = $(panelId), btn = $(btnId), bd = $('spabExpandBackdrop');
+    if (!panel) return;
+    const isNow = !panel.classList.contains('is-expanded');
+    closeExpandedSpabPanels();
+    if (isNow) {
+      panel.classList.add('is-expanded');
+      if (bd) bd.hidden = false;
+      document.body.classList.add('map-expanded-open');
+      if (btn) btn.textContent = '✕ Tutup';
+      if (panelId === 'spabMapPanel') setTimeout(() => { try { spabMap?.invalidateSize(); } catch (_) {} }, 150);
+    }
   }
 
   function bindEvents() {
@@ -4556,6 +4601,16 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     const mapModeEl = $('spabMapMode');
     if (mapModeEl) mapModeEl.addEventListener('change', () => { mapMode = mapModeEl.value || 'sekber'; updateSpabMap(); });
+
+    const mapExpBtn = $('spabMapExpand');
+    if (mapExpBtn) mapExpBtn.addEventListener('click', () => toggleExpandSpabPanel('spabMapPanel', 'spabMapExpand'));
+    const inaExpBtn = $('spabInariskExpand');
+    if (inaExpBtn) inaExpBtn.addEventListener('click', () => toggleExpandSpabPanel('spabInariskPanel', 'spabInariskExpand'));
+    const expBd = $('spabExpandBackdrop');
+    if (expBd) expBd.addEventListener('click', closeExpandedSpabPanels);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeExpandedSpabPanels();
+    });
 
     const distModeEl = $('spabDistMode');
     if (distModeEl) distModeEl.addEventListener('change', () => { distMode = distModeEl.value || 'jenjang'; renderCharts(); });
@@ -4643,11 +4698,21 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     });
   }
 
+  window.getSpabTotalCount = function () {
+    return Array.isArray(spabRows) ? spabRows.length : 0;
+  };
+  window.ensureSpabLoaded = function () {
+    if (!loaded && !loading) loadSpab(false, true);
+  };
   window.initSpabPage = function () {
     bindEvents();
-    if (!loaded) loadSpab(false);
+    if (!loaded) loadSpab(false, false);
     else {
+      initGlobalDropdown();
+      populateTableFilters();
       renderAll();
+      initSpabMap();
+      setStatus(true, `Google Sheets terhubung (${fmt(spabRows.length)} sekolah)`);
       setTimeout(() => { spabMap?.invalidateSize(); updateSpabMap(); }, 150);
     }
   };
