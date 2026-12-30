@@ -3490,8 +3490,8 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     id: '1ojFW96oWMe6HXZ3nxkgMGMS8QVaRO15morfpWC-IKPg',
     sheetSpab: 'INPUT DATA SPAB',
     sheetSekber: 'DATA SEKBER',
-    sheetRekap: 'REKAP KABKOT',
-    cacheKey: 'pk_spab_cache_v4',
+    sheetRekap: 'REKAP KAB/KOT',
+    cacheKey: 'pk_spab_cache_v5',
     cacheTtl: 10 * 60 * 1000
   };
 
@@ -3977,8 +3977,8 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     if (noteEl) {
       noteEl.textContent = globalKab
-        ? `Perbandingan sekolah SPAB terhadap total satuan pendidikan ${globalKab} (sumber: REKAP KABKOT).`
-        : 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP KABKOT).';
+        ? `Perbandingan sekolah SPAB terhadap total satuan pendidikan ${globalKab} (sumber: REKAP KAB/KOT).`
+        : 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP KAB/KOT).';
     }
 
     let items = [];
@@ -4025,7 +4025,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         items.push({ label, sub: '', desc: '', spab: spabMap[k] || 0, ref: refMap[k] || 0, statusMissing: filledCount === 0 });
       });
       if (filledCount === 0) {
-        extraNote = 'Kolom Status (Negeri/Swasta) pada INPUT DATA SPAB belum terisi — saat ini menampilkan total referensi dari REKAP KABKOT.';
+        extraNote = 'Kolom Status (Negeri/Swasta) pada INPUT DATA SPAB belum terisi — saat ini menampilkan total referensi dari REKAP KAB/KOT.';
       }
     } else {
       // Bentuk Sekolah (PDF digabung dari PDF ULA + WUSTHA + ULYA)
@@ -4331,7 +4331,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
           labels = ['Negeri (Ref)', 'Swasta (Ref)'];
           data = [b.status?.NEGERI || 0, b.status?.SWASTA || 0];
           colors = ['#0d3b66', '#60a5fa'];
-          if (subEl) subEl.textContent = 'Referensi total sekolah REKAP KABKOT (kolom Status di INPUT DATA SPAB belum terisi)';
+          if (subEl) subEl.textContent = 'Referensi total sekolah REKAP KAB/KOT (kolom Status di INPUT DATA SPAB belum terisi)';
         } else {
           labels = pairs.map(x => x[0] === 'NEGERI' ? 'Negeri' : x[0] === 'SWASTA' ? 'Swasta' : x[0]);
           data = pairs.map(x => x[1]);
