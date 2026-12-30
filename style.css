@@ -1024,6 +1024,7 @@ body.map-expanded-open{overflow:hidden;}
    ========================================== */
 .spab-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .spab-cards .spab-card-accent{border-top:3px solid #0d3b66}
+.spab-cards .spab-card-pct{border-top:3px solid #1976a8}
 .spab-cards .spab-card-sekber{border-top:3px solid #16a34a}
 .spab-cap-head{align-items:center;flex-wrap:wrap;gap:12px}
 .spab-cat-tabs{display:inline-flex;gap:4px;background:#f1f5f9;padding:4px;border-radius:10px;border:1px solid #e2e8f0;flex-wrap:wrap}
@@ -1038,7 +1039,11 @@ body.map-expanded-open{overflow:hidden;}
 .spab-cap-meta b{color:#172033;display:flex;align-items:center;gap:6px;min-width:0}
 .spab-cap-meta small{font-size:9.5px;color:#64748b;font-weight:600;background:#f1f5f9;padding:1px 6px;border-radius:999px}
 .spab-cap-val{font-size:11px;color:#334155;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.spab-cap-val em{font-style:normal;color:#0d3b66;margin-left:5px}
+.spab-cap-val em{
+  font-style:normal;display:inline-block;margin-left:6px;padding:1.5px 6px;border-radius:999px;
+  font-size:10px;font-weight:800;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;
+}
+.spab-cap-item.no-ref .spab-cap-val em{background:#f1f5f9;color:#64748b;border-color:#cbd5e1}
 .spab-cap-bar{height:9px;background:#eef2f7;border-radius:999px;overflow:hidden}
 .spab-cap-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1976a8,#0d3b66)}
 .spab-cap-item.no-ref .spab-cap-bar i{background:#94a3b8}
