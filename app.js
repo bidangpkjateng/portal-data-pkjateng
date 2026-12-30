@@ -3982,8 +3982,8 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     if (noteEl) {
       noteEl.textContent = globalKab
-        ? `Perbandingan sekolah SPAB terhadap total satuan pendidikan ${globalKab} (sumber: REKAP KAB/KOT).`
-        : 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP KAB/KOT).';
+        ? `Perbandingan sekolah SPAB terhadap total satuan pendidikan ${globalKab}`
+        : 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah';
     }
 
     let items = [];
