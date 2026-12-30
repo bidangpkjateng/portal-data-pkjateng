@@ -138,28 +138,41 @@
     </div>
   </div>
   <div class="dash-side" id="dashSide">
-  <div class="panel dash-panel">
-    <div class="charthead"><div><h3>Dokumen Kebencanaan</h3><p>Jumlah dokumen dan status keaktifan per jenis</p></div><button class="chartlink" type="button" data-jump="dokumen">Lihat detail</button></div>
-    <div class="dok-mini">
-      <div class="dm"><strong id="dashDocTotal">—</strong><span>Total dokumen</span></div>
-      <div class="dm a"><strong id="dashDocActive">—</strong><span>Aktif</span></div>
-      <div class="dm i"><strong id="dashDocInactive">—</strong><span>Tidak aktif</span></div>
-    </div>
-    <div id="dashDokPanelRows"></div>
-      <div class="dash-pair">
     <div class="panel dash-panel">
-      <div class="charthead"><div><h3>EWS (Early Warning System)</h3><p>Komposisi jenis EWS</p></div><button class="chartlink" type="button" data-jump="ews">Detail</button></div>
-      <div class="dash-total"><strong id="dashEwsPanelTotal">—</strong><span>unit EWS</span></div>
-      <div class="dash-chart-box"><canvas id="dashEwsChart"></canvas></div>
+      <div class="charthead"><div><h3>Dokumen Kebencanaan</h3><p>Jumlah dokumen dan status keaktifan per jenis</p></div><button class="chartlink" type="button" data-jump="dokumen">Lihat detail</button></div>
+      <div class="dok-mini">
+        <div class="dm"><strong id="dashDocTotal">—</strong><span>Total dokumen</span></div>
+        <div class="dm a"><strong id="dashDocActive">—</strong><span>Aktif</span></div>
+        <div class="dm i"><strong id="dashDocInactive">—</strong><span>Tidak aktif</span></div>
+      </div>
+      <div id="dashDokPanelRows"></div>
     </div>
-    <div class="panel dash-panel">
-      <div class="charthead"><div><h3>Unit LIDi (Layanan Inklusi Disabilitas)</h3><p>Jumlah unit per tahun</p></div><button class="chartlink" type="button" data-jump="lidi">Detail</button></div>
-      <div class="dash-total"><strong id="dashLidiPanelTotal">—</strong><span>unit LIDI</span></div>
-      <div class="dash-chart-box"><canvas id="dashLidiChart"></canvas></div>
+    <div class="dash-pair">
+      <div class="panel dash-panel">
+        <div class="charthead"><div><h3>EWS (Early Warning System)</h3><p>Komposisi jenis EWS</p></div><button class="chartlink" type="button" data-jump="ews">Detail</button></div>
+        <div class="dash-total"><strong id="dashEwsPanelTotal">—</strong><span>unit EWS</span></div>
+        <div class="dash-chart-box"><canvas id="dashEwsChart"></canvas></div>
+      </div>
+      <div class="panel dash-panel">
+        <div class="charthead"><div><h3>Unit LIDi (Layanan Inklusi Disabilitas)</h3><p>Jumlah unit per tahun</p></div><button class="chartlink" type="button" data-jump="lidi">Detail</button></div>
+        <div class="dash-total"><strong id="dashLidiPanelTotal">—</strong><span>unit LIDI</span></div>
+        <div class="dash-chart-box"><canvas id="dashLidiChart"></canvas></div>
+      </div>
     </div>
-  </div>
   </div>
 </div>
+
+<div class="dash-layout dash-layout-bottom">
+  <div class="panel dash-panel" id="dashSpabPanel">
+    <div class="charthead"><div><h3>SPAB (Satuan Pendidikan Aman Bencana)</h3><p>Ringkasan pembentukan SPAB &amp; Sekber Jawa Tengah</p></div><button class="chartlink" type="button" data-jump="spab">Lihat detail</button></div>
+    <div class="spab-dash-mini">
+      <div class="sm t"><strong id="dashSpabTotal">—</strong><span id="dashSpabTotalSub">Total SPAB</span></div>
+      <div class="sm s"><strong id="dashSpabSekber">—</strong><span id="dashSpabSekberSub">Sekber terbentuk</span></div>
+      <div class="sm k"><strong id="dashSpabKabs">—</strong><span>Kab./Kota terdata</span></div>
+    </div>
+    <div id="dashSpabJenjangRows"></div>
+  </div>
+  <div class="dash-slot-empty" aria-hidden="true"></div>
 </div>
   <div class="updatebar dashboard-updatebar"><span>Dashboard sementara — rangkuman akan disempurnakan setelah seluruh data modul terisi.</span><span>Sumber data: Google Sheets & data modul</span></div>
 </section>
