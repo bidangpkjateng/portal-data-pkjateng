@@ -289,12 +289,12 @@
   </div>
 
   <div class="cols charts2 spab-charts">
-    <div class="panel chartpanel"><div class="charthead"><div><h3>Pembentukan SPAB per Tahun</h3><p>Jumlah sekolah SPAB berdasarkan tahun dan sumber pendanaan</p></div></div><div class="spab-chart-box"><canvas id="spabYearChart"></canvas></div></div>
+    <div class="panel chartpanel"><div class="charthead"><div><h3>Pembentukan SPAB per Tahun</h3><p>Jumlah sekolah SPAB berdasarkan tahun dan sumber pendanaan</p></div><div class="year-actions"><div class="fund-dd" id="spabFundDD"><button class="chartlink" type="button" id="spabFundDDBtn">Sumber dana: Semua ▾</button><div class="fund-dd-menu" id="spabFundDDMenu" hidden></div></div></div></div><div class="spab-chart-box"><canvas id="spabYearChart"></canvas></div></div>
     <div class="panel chartpanel"><div class="charthead"><div><h3>Sumber Pendanaan SPAB</h3><p>Komposisi sumber pendanaan pembentukan SPAB</p></div></div><div class="spab-chart-box"><canvas id="spabFundChart"></canvas></div></div>
   </div>
 
   <div class="cols charts2 spab-charts">
-    <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran per Jenjang Pendidikan</h3><p>Distribusi sekolah SPAB menurut jenjang</p></div></div><div class="spab-chart-box"><canvas id="spabJenjangChart"></canvas></div></div>
+    <div class="panel chartpanel"><div class="charthead"><div><h3 id="spabDistTitle">Sebaran per Jenjang Pendidikan</h3><p id="spabDistSub">Distribusi sekolah SPAB menurut jenjang pendidikan</p></div><select id="spabDistMode" class="map-doc-filter" aria-label="Pilih kategori sebaran"><option value="jenjang" selected>Jenjang Pendidikan</option><option value="kewenangan">Kewenangan</option><option value="bentuk">Bentuk Sekolah</option></select></div><div class="spab-chart-box"><canvas id="spabJenjangChart"></canvas></div></div>
     <div class="panel chartpanel"><div class="charthead"><div><h3>Sebaran SPAB per Kab./Kota</h3><p>10 kabupaten/kota dengan jumlah SPAB terbanyak</p></div><button class="chartlink" type="button" id="spabKabAllBtn">Lihat semua</button></div><div class="spab-chart-box"><canvas id="spabKabChart"></canvas></div></div>
   </div>
 
