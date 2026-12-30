@@ -3491,7 +3491,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     sheetSpab: 'INPUT DATA SPAB',
     sheetSekber: 'DATA SEKBER',
     sheetRekap: 'REKAP KAB/KOT',
-    cacheKey: 'pk_spab_cache_v5',
+    cacheKey: 'pk_spab_cache_v6',
     cacheTtl: 10 * 60 * 1000
   };
 
@@ -3679,8 +3679,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       const dokUrl = rawLink || (/^https?:\/\//i.test(dokText) ? dokText : '');
       const noNum = parseCleanNum(r[cNo]);
       const rawJen = String(r[cJen] ?? '').trim();
-      const normJen = /^khusus$/i.test(rawJen) ? 'DIKMAS'
-        : /^paud$/i.test(rawJen) ? 'PAUD'
+      const normJen = /^paud$/i.test(rawJen) ? 'PAUD'
         : /^dasar$/i.test(rawJen) ? 'Dasar'
         : /^menengah$/i.test(rawJen) ? 'Menengah'
         : /^dikmas$/i.test(rawJen) ? 'DIKMAS'
@@ -3930,17 +3929,23 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     if ($('spabTotal')) $('spabTotal').textContent = fmt(rows.length);
     if ($('spabTotalSub')) {
+      $('spabTotalSub').textContent = globalKab ? `wilayah ${globalKab}` : 'sekolah SPAB Jawa Tengah';
+    }
+    if ($('spabPct')) {
       if (totalSekolahRef > 0) {
-        const pct = (rows.length / totalSekolahRef * 100).toFixed(2).replace('.', ',');
-        $('spabTotalSub').textContent = `${pct}% dari ${fmt(totalSekolahRef)} satuan pendidikan`;
+        const pct = (rows.length / totalSekolahRef * 100);
+        $('spabPct').textContent = `${pct < 0.01 && pct > 0 ? '<0,01' : pct.toFixed(2).replace('.', ',')}%`;
       } else {
-        $('spabTotalSub').textContent = globalKab ? `wilayah ${globalKab}` : 'sekolah SPAB terdata';
+        $('spabPct').textContent = '—';
       }
+    }
+    if ($('spabPctSub')) {
+      $('spabPctSub').textContent = totalSekolahRef > 0
+        ? `dari ${fmt(totalSekolahRef)} satuan pendidikan`
+        : 'dari total satuan pendidikan';
     }
     if ($('spabCurrentYear')) $('spabCurrentYear').textContent = fmt(curYearCount);
     if ($('spabCurrentYearSub')) $('spabCurrentYearSub').textContent = `pembentukan tahun ${curYear}`;
-    if ($('spabKabCount')) $('spabKabCount').textContent = globalKab ? (rows.length ? '1' : '0') : fmt(kabCount);
-    if ($('spabKabCountSub')) $('spabKabCountSub').textContent = globalKab ? globalKab : 'dari 35 kabupaten/kota';
     if ($('spabSekberCount')) {
       if (!globalKab) {
         $('spabSekberCount').textContent = fmt(sekberTerbentuk);
@@ -4095,9 +4100,9 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       const pctLabel = hasRef ? `${pct < 0.01 && pct > 0 ? '<0,01' : pct.toFixed(2).replace('.', ',')}%` : '—';
       const barWidth = hasRef && it.spab > 0 ? Math.max(2, Math.min(100, pct)) : 0;
       const valText = it.statusMissing && hasRef
-        ? `— / ${fmt(it.ref)}<em>belum terdata</em>`
+        ? `— / ${fmt(it.ref)}<em>(belum terdata)</em>`
         : (hasRef
-            ? `${fmt(it.spab)} / ${fmt(it.ref)}<em>${pctLabel}</em>`
+            ? `${fmt(it.spab)} / ${fmt(it.ref)}<em>(${pctLabel})</em>`
             : `${fmt(it.spab)} SPAB`);
       return `<div class="spab-cap-item${!hasRef ? ' no-ref' : ''}">
         <div class="spab-cap-meta">
@@ -4449,7 +4454,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
   }
 
   function colorForSpabPct(pct, cnt) {
-    if (!cnt || cnt <= 0) return '#e2e8f0';
+    if (!cnt || cnt <= 0) return '#dc2626'; // 0% / belum ada merah
     const p = Math.min(100, Math.max(0, Number(pct) || 0));
     if (p < 10) return '#dbeafe';  // >0 - <10%
     if (p < 25) return '#93c5fd';  // 10 - <25%
@@ -4472,7 +4477,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     if (mapMode === 'sekber') {
       leg.innerHTML = '<span><i style="background:#2e9f62"></i>Sudah Terbentuk Sekber</span><span><i style="background:#cbd5e1"></i>Belum Terbentuk</span>';
     } else {
-      leg.innerHTML = '<span><i style="background:#0d3b66"></i>75–100%</span><span><i style="background:#1d4ed8"></i>50–&lt;75%</span><span><i style="background:#3b82f6"></i>25–&lt;50%</span><span><i style="background:#93c5fd"></i>10–&lt;25%</span><span><i style="background:#dbeafe"></i>&lt;10%</span><span><i style="background:#e2e8f0"></i>0 / belum ada</span>';
+      leg.innerHTML = '<span><i style="background:#dc2626"></i>0% / belum ada</span><span><i style="background:#dbeafe"></i>&lt;10%</span><span><i style="background:#93c5fd"></i>10–&lt;25%</span><span><i style="background:#3b82f6"></i>25–&lt;50%</span><span><i style="background:#1d4ed8"></i>50–&lt;75%</span><span><i style="background:#0d3b66"></i>75–100%</span>';
     }
   }
 
@@ -4641,6 +4646,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       ['Pembina', r.kewenangan || '—'],
       ['Jenjang Pendidikan', r.jenjang || '—'],
       ['Bentuk Sekolah', r.bentuk || '—'],
+      ['Status', r.status === 'NEGERI' ? 'Negeri' : r.status === 'SWASTA' ? 'Swasta' : (r.status || '—')],
       ['Ancaman', r.ancaman || '—'],
       ['Sumber Dana', r.sumber || '—'],
       ['Keterangan Sumber Dana', r.ketSumber || '—'],
@@ -4767,7 +4773,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     loading = true;
     if (!silent) setStatus(null, 'Memuat data SPAB...');
     Promise.all([
-      fetchSheet(SPAB_CFG.sheetSpab, { noCache: force, withLinks: true, linkCol: 11 }),
+      fetchSheet(SPAB_CFG.sheetSpab, { noCache: force, withLinks: true, linkCol: 12 }),
       fetchSheet(SPAB_CFG.sheetSekber, { noCache: force, withLinks: true, linkCol: 7 }),
       fetchSheet(SPAB_CFG.sheetRekap, { noCache: force })
     ])
