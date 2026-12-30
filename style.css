@@ -1165,3 +1165,5 @@ body.map-expanded-open{overflow:hidden;}
 /* Keterangan singkat jenjang pendidikan di Capaian SPAB */
 .spab-cap-label-wrap{display:flex;flex-direction:column;gap:1px;min-width:0}
 .spab-cap-desc{font-size:9.5px;color:#64748b;font-weight:500;line-height:1.25}
+.spab-cap-more-wrap{display:flex;justify-content:center;margin-top:12px}
+.spab-cap-more-wrap button[hidden]{display:none}
