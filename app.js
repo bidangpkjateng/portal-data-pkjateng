@@ -3417,7 +3417,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     sheetSpab: 'INPUT DATA SPAB',
     sheetSekber: 'DATA SEKBER',
     sheetRekap: 'REKAP SEKOLAH',
-    cacheKey: 'pk_spab_cache_v1',
+    cacheKey: 'pk_spab_cache_v2',
     cacheTtl: 10 * 60 * 1000
   };
 
@@ -3433,6 +3433,14 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
   let activeCapTab = 'kewenangan';
   let activeDataTab = 'sekolah';
   let mapMode = 'sekber';
+  let distMode = 'jenjang';
+  const spabFundHidden = new Set();
+  const JENJANG_DESC = {
+    'PAUD': 'KB, TK, sederajat',
+    'Dasar': 'SD, SMP, sederajat',
+    'Menengah': 'SMA, SMK, sederajat',
+    'Khusus': 'SLB, sederajat'
+  };
 
   let sortKey = 'no';
   let sortDir = 'asc';
@@ -3569,7 +3577,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const cSek = findCol(h, [/nama sekolah/], 4);
     const cKew = findCol(h, [/kewenangan/], 5);
     const cJen = findCol(h, [/jenjang/], 6);
-    const cBen = findCol(h, [/bentuk/], 7);
+    const cBen = findCol(h, [/^bentuk$/], 7);
     const cAnc = findCol(h, [/ancaman/], 8);
     const cSbr = findCol(h, [/^sumber\s*dana$/], 9);
     const cKetSbr = findCol(h, [/keterangan sumber/], 10);
@@ -3810,7 +3818,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       const keys = [...new Set([...order, ...Object.keys(refMap), ...Object.keys(spabMap)])];
       keys.forEach(k => {
         if ((spabMap[k] || 0) > 0 || (refMap[k] || 0) > 0) {
-          items.push({ label: k, sub: '', spab: spabMap[k] || 0, ref: refMap[k] || 0 });
+          items.push({ label: k, sub: '', desc: JENJANG_DESC[k] || '', spab: spabMap[k] || 0, ref: refMap[k] || 0 });
         }
       });
     } else {
@@ -3878,7 +3886,10 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         : `${fmt(it.spab)} SPAB${it.ref === 0 && isProv ? '<em>di luar rekap</em>' : ''}`;
       return `<div class="spab-cap-item${!hasRef && isProv ? ' no-ref' : ''}">
         <div class="spab-cap-meta">
-          <b>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</b>
+          <div class="spab-cap-label-wrap">
+            <b>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</b>
+            ${it.desc ? `<span class="spab-cap-desc">${esc(it.desc)}</span>` : ''}
+          </div>
           <span class="spab-cap-val">${valText}</span>
         </div>
         <div class="spab-cap-bar"><i style="width:${barWidth}%"></i></div>
@@ -3890,34 +3901,172 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     if (spabCharts[key]) { try { spabCharts[key].destroy(); } catch (_) {} delete spabCharts[key]; }
   }
 
+  function buildSpabFundFilter(names) {
+    const menu = $('spabFundDDMenu'), btn = $('spabFundDDBtn');
+    if (!menu || !btn) return;
+    const updateLabel = () => {
+      const sel = names.filter(f => !spabFundHidden.has(f));
+      btn.textContent = 'Sumber dana: ' + (sel.length === names.length ? 'Semua' : sel.length === 0 ? 'Tidak ada' : sel.length === 1 ? sel[0] : `${sel.length} dipilih`) + ' ▾';
+    };
+    const syncChart = () => {
+      const chart = spabCharts.year;
+      if (chart) {
+        chart.data.datasets.forEach((ds, i) => chart.setDatasetVisibility(i, !spabFundHidden.has(ds.label)));
+        chart.update();
+      }
+      updateLabel();
+    };
+    const allChecked = names.length > 0 && names.every(f => !spabFundHidden.has(f));
+    menu.innerHTML =
+      `<label class="fd-item fd-all"><input type="checkbox" data-sf-all ${allChecked ? 'checked' : ''}> <b>Tampilkan semua</b></label>` +
+      names.map(f => `<label class="fd-item"><input type="checkbox" value="${esc(f)}" ${spabFundHidden.has(f) ? '' : 'checked'}> <i style="background:${FUND_COLORS[f] || '#64748b'}"></i> ${esc(f)}</label>`).join('') +
+      '<button type="button" class="fd-clear" data-sf-clear>Tampilkan hanya pilihan...</button>';
+    const clearBtn = menu.querySelector('[data-sf-clear]');
+    if (clearBtn) {
+      clearBtn.textContent = 'Hapus semua centang';
+      clearBtn.onclick = () => { names.forEach(f => spabFundHidden.add(f)); menu.querySelectorAll('input').forEach(c => { c.checked = false; }); syncChart(); };
+    }
+    const allInput = menu.querySelector('[data-sf-all]');
+    if (allInput) {
+      allInput.onchange = e => {
+        spabFundHidden.clear();
+        if (!e.target.checked) names.forEach(f => spabFundHidden.add(f));
+        menu.querySelectorAll('input[value]').forEach(c => { c.checked = e.target.checked; });
+        syncChart();
+      };
+    }
+    menu.querySelectorAll('input[value]').forEach(c => {
+      c.onchange = () => {
+        if (c.checked) spabFundHidden.delete(c.value);
+        else spabFundHidden.add(c.value);
+        if (allInput) allInput.checked = names.every(f => !spabFundHidden.has(f));
+        syncChart();
+      };
+    });
+    updateLabel();
+  }
+
   function renderCharts() {
     if (typeof Chart === 'undefined') return;
     const rows = activeSpabRows();
 
-    // 1. Pembentukan per Tahun (stacked by Sumber Dana)
+    // Plugin angka total di atas setiap stacked bar
+    const stackedTotalPlugin = {
+      id: 'spabStackedTotals',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const labels = chart.data.labels || [];
+        ctx.save();
+        ctx.font = '700 10.5px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+        ctx.fillStyle = '#172033';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < labels.length; i++) {
+          let total = 0;
+          let topY = null;
+          let xPos = null;
+          chart.data.datasets.forEach((ds, di) => {
+            if (!chart.isDatasetVisible(di)) return;
+            const val = Number(ds.data[i]) || 0;
+            if (val <= 0) return;
+            total += val;
+            const meta = chart.getDatasetMeta(di);
+            const bar = meta && meta.data && meta.data[i];
+            if (bar) {
+              if (topY === null || bar.y < topY) topY = bar.y;
+              xPos = bar.x;
+            }
+          });
+          if (total > 0 && topY !== null && xPos !== null) {
+            ctx.fillText(fmt(total), xPos, topY - 4);
+          }
+        }
+        ctx.restore();
+      }
+    };
+
+    // Plugin angka di dalam irisan doughnut (bila cukup besar)
+    const doughnutValPlugin = {
+      id: 'spabDoughnutVals',
+      afterDatasetsDraw(chart) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        const data = chart.data.datasets[0].data || [];
+        const total = data.reduce((a, b) => a + (Number(b) || 0), 0);
+        if (!total) return;
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = '700 10.5px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        meta.data.forEach((arc, i) => {
+          const val = Number(data[i]) || 0;
+          if (!val || (val / total) < 0.05) return;
+          const pos = arc.tooltipPosition();
+          ctx.fillText(fmt(val), pos.x, pos.y);
+        });
+        ctx.restore();
+      }
+    };
+
+    // Plugin angka di ujung bar (vertikal maupun horizontal)
+    const barEndValPlugin = {
+      id: 'spabBarEndVals',
+      afterDatasetsDraw(chart) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        const isHoriz = chart.options.indexAxis === 'y';
+        const data = chart.data.datasets[0].data || [];
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = '700 10.5px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+        ctx.fillStyle = '#172033';
+        meta.data.forEach((bar, i) => {
+          const val = Number(data[i]) || 0;
+          if (val <= 0) return;
+          if (isHoriz) {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fmt(val), bar.x + 6, bar.y);
+          } else {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(fmt(val), bar.x, bar.y - 4);
+          }
+        });
+        ctx.restore();
+      }
+    };
+
+    // 1. Pembentukan per Tahun (stacked by Sumber Dana + filter Sumber Dana + total)
     const yCtx = $('spabYearChart');
     if (yCtx) {
       destroySpabChart('year');
       const years = [...new Set(rows.map(r => r.tahun).filter(Boolean))].sort((a, b) => a - b);
-      const funds = [...new Set(rows.map(r => r.sumber || 'Lainnya'))];
+      const funds = [...new Set(rows.map(r => r.sumber || 'Lainnya'))].sort((a, b) => a.localeCompare(b, 'id'));
       const datasets = funds.map(f => ({
         label: f,
         data: years.map(y => rows.filter(r => r.tahun === y && (r.sumber || 'Lainnya') === f).length),
         backgroundColor: FUND_COLORS[f] || '#64748b',
-        borderRadius: 3
+        borderRadius: 3,
+        hidden: spabFundHidden.has(f)
       }));
       spabCharts.year = new Chart(yCtx, {
         type: 'bar',
         data: { labels: years, datasets },
+        plugins: [stackedTotalPlugin],
         options: {
           responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
           plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } },
-          scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+          scales: { x: { stacked: true, ticks: { font: { size: 10 } } }, y: { stacked: true, beginAtZero: true, grace: '12%', ticks: { precision: 0 } } }
         }
       });
+      buildSpabFundFilter(funds);
     }
 
-    // 2. Sumber Pendanaan (doughnut)
+    // 2. Sumber Pendanaan (doughnut + angka di irisan & legenda)
     const fCtx = $('spabFundChart');
     if (fCtx) {
       destroySpabChart('fund');
@@ -3927,43 +4076,68 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       spabCharts.fund = new Chart(fCtx, {
         type: 'doughnut',
         data: {
-          labels: pairs.map(x => x[0]),
-          datasets: [{ data: pairs.map(x => x[1]), backgroundColor: pairs.map(x => FUND_COLORS[x[0]] || '#94a3b8'), borderWidth: 1 }]
+          labels: pairs.map(x => `${x[0]} (${fmt(x[1])})`),
+          datasets: [{ data: pairs.map(x => x[1]), backgroundColor: pairs.map(x => FUND_COLORS[x[0]] || '#94a3b8'), borderWidth: 1.5, borderColor: '#fff' }]
         },
+        plugins: [doughnutValPlugin],
         options: {
-          responsive: true, maintainAspectRatio: false, cutout: '56%',
+          responsive: true, maintainAspectRatio: false, cutout: '52%',
           plugins: {
             legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } },
-            tooltip: { callbacks: { label: ctx => `${ctx.label}: ${fmt(ctx.raw)} sekolah` } }
+            tooltip: { callbacks: { label: ctx => `${ctx.label} sekolah` } }
           }
         }
       });
     }
 
-    // 3. Sebaran per Jenjang Pendidikan
+    // 3. Sebaran per Kewenangan / Jenjang Pendidikan / Bentuk Sekolah (angka di ujung bar)
     const jCtx = $('spabJenjangChart');
     if (jCtx) {
       destroySpabChart('jenjang');
-      const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
-      const jMap = {};
-      rows.forEach(r => { const k = r.jenjang || 'Lainnya'; jMap[k] = (jMap[k] || 0) + 1; });
-      const labels = order.filter(k => jMap[k] > 0).concat(Object.keys(jMap).filter(k => !order.includes(k)));
-      const data = labels.map(k => jMap[k] || 0);
+      let labels = [], data = [], colors = [];
+      const titleEl = $('spabDistTitle'), subEl = $('spabDistSub');
+      if (distMode === 'kewenangan') {
+        if (titleEl) titleEl.textContent = 'Sebaran per Kewenangan';
+        if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut kewenangan pembina';
+        const m = {};
+        rows.forEach(r => { const k = r.kewenangan || 'Lainnya'; m[k] = (m[k] || 0) + 1; });
+        const pairs = Object.entries(m).sort((a, b) => b[1] - a[1]);
+        labels = pairs.map(x => x[0]);
+        data = pairs.map(x => x[1]);
+        colors = ['#0d3b66', '#2e9f62', '#64748b'];
+      } else if (distMode === 'bentuk') {
+        if (titleEl) titleEl.textContent = 'Sebaran per Bentuk Sekolah';
+        if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut bentuk satuan pendidikan';
+        const m = {};
+        rows.forEach(r => { const k = r.bentuk || 'Lainnya'; m[k] = (m[k] || 0) + 1; });
+        const pairs = Object.entries(m).sort((a, b) => b[1] - a[1]);
+        labels = pairs.map(x => x[0]);
+        data = pairs.map(x => x[1]);
+        colors = pairs.map((_, i) => ['#0d3b66', '#1976a8', '#2e9f62', '#f59e0b', '#7c3aed', '#0284c7', '#dc2626', '#14b8a6'][i % 8]);
+      } else {
+        if (titleEl) titleEl.textContent = 'Sebaran per Jenjang Pendidikan';
+        if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut jenjang pendidikan';
+        const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+        const m = {};
+        rows.forEach(r => { const k = r.jenjang || 'Lainnya'; m[k] = (m[k] || 0) + 1; });
+        labels = order.filter(k => m[k] > 0).concat(Object.keys(m).filter(k => !order.includes(k)));
+        data = labels.map(k => m[k] || 0);
+        colors = ['#f59e0b', '#0d3b66', '#1976a8', '#7c3aed', '#64748b'];
+      }
       spabCharts.jenjang = new Chart(jCtx, {
         type: 'bar',
-        data: {
-          labels,
-          datasets: [{ label: 'Sekolah SPAB', data, backgroundColor: ['#f59e0b', '#0d3b66', '#1976a8', '#7c3aed', '#64748b'], borderRadius: 6, maxBarThickness: 56 }]
-        },
+        data: { labels, datasets: [{ label: 'Sekolah SPAB', data, backgroundColor: colors, borderRadius: 6, maxBarThickness: 56 }] },
+        plugins: [barEndValPlugin],
         options: {
           responsive: true, maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
-          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          scales: { x: { ticks: { font: { size: 10 }, autoSkip: false } }, y: { beginAtZero: true, grace: '12%', ticks: { precision: 0 } } }
         }
       });
     }
 
-    // 4. Sebaran per Kab./Kota (top 10)
+    // 4. Sebaran per Kab./Kota (top 10 + angka di ujung bar)
     const kCtx = $('spabKabChart');
     if (kCtx) {
       destroySpabChart('kab');
@@ -3973,10 +4147,12 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       spabCharts.kab = new Chart(kCtx, {
         type: 'bar',
         data: { labels: pairs.map(x => x[0]), datasets: [{ label: 'Sekolah SPAB', data: pairs.map(x => x[1]), backgroundColor: '#1976a8', borderRadius: 5, maxBarThickness: 26 }] },
+        plugins: [barEndValPlugin],
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          layout: { padding: { right: 32 } },
           plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
-          scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 } } } }
+          scales: { x: { beginAtZero: true, grace: '10%', ticks: { precision: 0 } }, y: { ticks: { font: { size: 10 } } } }
         }
       });
     }
@@ -3994,14 +4170,36 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     else if (sortMode === 'alphabet') pairs.sort((a, b) => a[0].localeCompare(b[0], 'id'));
     else pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'id'));
 
+    const modalBarValPlugin = {
+      id: 'spabModalBarVals',
+      afterDatasetsDraw(chart) {
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data) return;
+        const data = chart.data.datasets[0].data || [];
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = '700 10.5px "Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+        ctx.fillStyle = '#172033';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        meta.data.forEach((bar, i) => {
+          const val = Number(data[i]) || 0;
+          if (val > 0) ctx.fillText(fmt(val), bar.x, bar.y - 4);
+        });
+        ctx.restore();
+      }
+    };
+
     if ($('spabKabModalSub')) $('spabKabModalSub').textContent = `${fmt(pairs.length)} kabupaten/kota terdata · ${fmt(activeSpabRows().length)} sekolah SPAB`;
     spabCharts.kabModal = new Chart(canvas, {
       type: 'bar',
       data: { labels: pairs.map(x => x[0]), datasets: [{ label: 'Sekolah SPAB', data: pairs.map(x => x[1]), backgroundColor: '#0d3b66', borderRadius: 5, maxBarThickness: 32 }] },
+      plugins: [modalBarValPlugin],
       options: {
         responsive: true, maintainAspectRatio: false,
+        layout: { padding: { top: 20 } },
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${fmt(ctx.raw)} sekolah` } } },
-        scales: { x: { ticks: { maxRotation: 40, minRotation: 25, font: { size: 10 } } }, y: { beginAtZero: true, ticks: { precision: 0 } } }
+        scales: { x: { ticks: { maxRotation: 40, minRotation: 25, font: { size: 10 } } }, y: { beginAtZero: true, grace: '12%', ticks: { precision: 0 } } }
       }
     });
   }
@@ -4359,6 +4557,20 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const mapModeEl = $('spabMapMode');
     if (mapModeEl) mapModeEl.addEventListener('change', () => { mapMode = mapModeEl.value || 'sekber'; updateSpabMap(); });
 
+    const distModeEl = $('spabDistMode');
+    if (distModeEl) distModeEl.addEventListener('change', () => { distMode = distModeEl.value || 'jenjang'; renderCharts(); });
+
+    const sfBtn = $('spabFundDDBtn'), sfMenu = $('spabFundDDMenu'), sfWrap = $('spabFundDD');
+    if (sfBtn && sfMenu) {
+      sfBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        sfMenu.hidden = !sfMenu.hidden;
+      });
+      document.addEventListener('click', e => {
+        if (!sfMenu.hidden && sfWrap && !sfWrap.contains(e.target)) sfMenu.hidden = true;
+      });
+    }
+
     ['spabSearch','spabFilterKab','spabFilterYear','spabFilterKew','spabFilterJenjang','spabFilterBentuk','spabFilterFund'].forEach(id => {
       const el = $(id);
       if (!el) return;
@@ -4439,4 +4651,40 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       setTimeout(() => { spabMap?.invalidateSize(); updateSpabMap(); }, 150);
     }
   };
+})();
+
+// ==========================================
+// HIGHLIGHT FILTER WILAYAH GLOBAL (DESTANA, EWS, SPAB, DOKUMEN)
+// ==========================================
+(function initGlobalFilterHighlights() {
+  const configs = [
+    { id: 'globalKab', isActive: v => Boolean(String(v || '').trim()) },
+    { id: 'ewsGlobalKab', isActive: v => Boolean(String(v || '').trim()) },
+    { id: 'spabGlobalKab', isActive: v => Boolean(String(v || '').trim()) },
+    { id: 'dokGlobalScope', isActive: v => { const s = String(v || '').trim().toUpperCase(); return Boolean(s && s !== 'ALL'); } }
+  ];
+
+  function syncOne(cfg) {
+    const sel = $(cfg.id);
+    if (!sel) return;
+    const box = sel.closest('.global-filter, .dok-global-filter');
+    if (!box) return;
+    box.classList.toggle('is-filtered', cfg.isActive(sel.value));
+  }
+
+  function syncAll() {
+    configs.forEach(syncOne);
+  }
+
+  document.addEventListener('change', e => {
+    const tid = e.target && e.target.id;
+    const cfg = configs.find(c => c.id === tid);
+    if (cfg) syncOne(cfg);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', syncAll);
+  } else {
+    syncAll();
+  }
 })();
