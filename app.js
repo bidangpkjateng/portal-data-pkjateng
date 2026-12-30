@@ -2062,7 +2062,8 @@ function setDokPageSize(v){docPageSize=Number(v)||10;docCurrentPage=1;renderDoku
     const spabLoading = !hasLiveSpab && !snap.spabCount;
 
     const spabSummaryLive = typeof window.getSpabDashSummary === 'function' ? window.getSpabDashSummary() : null;
-    const spabSummary = spabSummaryLive || snap.spabSummary || null;
+    const snapSpabOk = (snap.spabSummary && snap.spabSummary.version === 2 && Number(snap.spabSummary.refTotal) > 0) ? snap.spabSummary : null;
+    const spabSummary = spabSummaryLive || snapSpabOk || null;
     if (hasLiveDestana || hasLiveEws || hasLiveSpab) {
       const patch = {};
       if (hasLiveDestana && destLive > 0) patch.destanaCount = destLive;
@@ -3489,22 +3490,24 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     id: '1ojFW96oWMe6HXZ3nxkgMGMS8QVaRO15morfpWC-IKPg',
     sheetSpab: 'INPUT DATA SPAB',
     sheetSekber: 'DATA SEKBER',
-    sheetRekap: 'REKAP SEKOLAH',
-    cacheKey: 'pk_spab_cache_v2',
+    sheetRekap: 'REKAP KABKOT',
+    cacheKey: 'pk_spab_cache_v4',
     cacheTtl: 10 * 60 * 1000
   };
 
   let spabRows = [];
   let sekberRows = [];
-  let rekapRows = [];
+  let rekapByKab = {};
+  let rekapProv = { total: 0, pembina: {}, jenjang: {}, bentuk: {}, status: {}, bentukLabels: {} };
   let spabUpdateLabel = '';
   let loaded = false;
   let loading = false;
   let bound = false;
 
   let globalKab = '';
-  let activeCapTab = 'kewenangan';
+  let activeCapTab = 'pembina';
   let activeDataTab = 'sekolah';
+  let showAllBentuk = false;
   let mapMode = 'sekber';
   let distMode = 'jenjang';
   const spabFundHidden = new Set();
@@ -3512,8 +3515,9 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     'PAUD': 'KB, TK, sederajat',
     'Dasar': 'SD, SMP, sederajat',
     'Menengah': 'SMA, SMK, sederajat',
-    'Khusus': 'SLB, sederajat'
+    'DIKMAS': 'Kursus, LPK, PKBM, sederajat'
   };
+  const PRIMARY_BENTUK_KEYS = new Set(['TK', 'KB', 'TPA', 'RA', 'SD', 'MI', 'SMP', 'MTS', 'SMA', 'SMK', 'MA', 'SLB', 'PDF']);
 
   let sortKey = 'no';
   let sortDir = 'asc';
@@ -3639,7 +3643,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const links = Array.isArray(data.links) ? data.links : [];
     const hi = rows.findIndex(r => {
       const h = (r || []).map(v => normHeaderValue(v).replace(/\n/g, ' '));
-      return h.some(x => x.includes('nama sekolah')) && h.some(x => x.includes('kewenangan'));
+      return h.some(x => x.includes('nama sekolah')) && h.some(x => x.includes('kewenangan') || x.includes('pembina'));
     });
     if (hi < 0) throw new Error('Header INPUT DATA SPAB tidak ditemukan');
     const h = rows[hi];
@@ -3648,7 +3652,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const cThn = findCol(h, [/^tahun/], 2);
     const cKab = findCol(h, [/kab.*kota/], 3);
     const cSek = findCol(h, [/nama sekolah/], 4);
-    const cKew = findCol(h, [/kewenangan/], 5);
+    const cKew = findCol(h, [/kewenangan|pembina/], 5);
     const cJen = findCol(h, [/jenjang/], 6);
     const cBen = findCol(h, [/^bentuk$/], 7);
     const cAnc = findCol(h, [/ancaman/], 8);
@@ -3657,6 +3661,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const cDok = findCol(h, [/dokumen/], 11);
     const cPes = findCol(h, [/peserta/], 12);
     const cKet = findCol(h, [/^keterangan$/], 13);
+    const cStat = findCol(h, [/^status$/], -1);
 
     // Ambil tanggal UPDATE di baris header bila ada
     const updIdx = h.findIndex(x => String(x || '').trim().toUpperCase() === 'UPDATE');
@@ -3673,6 +3678,14 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       const rawLink = typeof links[i] === 'string' ? links[i].trim() : '';
       const dokUrl = rawLink || (/^https?:\/\//i.test(dokText) ? dokText : '');
       const noNum = parseCleanNum(r[cNo]);
+      const rawJen = String(r[cJen] ?? '').trim();
+      const normJen = /^khusus$/i.test(rawJen) ? 'DIKMAS'
+        : /^paud$/i.test(rawJen) ? 'PAUD'
+        : /^dasar$/i.test(rawJen) ? 'Dasar'
+        : /^menengah$/i.test(rawJen) ? 'Menengah'
+        : /^dikmas$/i.test(rawJen) ? 'DIKMAS'
+        : rawJen;
+      const rawStat = cStat >= 0 ? String(r[cStat] ?? '').trim().toUpperCase() : '';
       out.push({
         no: noNum > 0 ? noNum : (out.length + 1),
         tanggal: String(r[cTgl] ?? '').trim(),
@@ -3681,7 +3694,8 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         kabKey: normKabSpab(r[cKab]),
         sekolah,
         kewenangan: String(r[cKew] ?? '').trim(),
-        jenjang: String(r[cJen] ?? '').trim(),
+        jenjang: normJen,
+        status: rawStat,
         bentuk: String(r[cBen] ?? '').trim(),
         bentukKey: normBentukKey(r[cBen]),
         ancaman: normAncaman(r[cAnc]),
@@ -3741,37 +3755,129 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     return out;
   }
 
-  function parseRekapData(data) {
+  function normJenjangDisplay(raw) {
+    const s = String(raw || '').trim().toUpperCase();
+    if (s === 'PAUD') return 'PAUD';
+    if (s === 'DASAR') return 'Dasar';
+    if (s === 'MENENGAH') return 'Menengah';
+    if (s === 'DIKMAS' || s === 'KHUSUS') return 'DIKMAS';
+    return String(raw || '').trim();
+  }
+
+  function emptyRekapBucket() {
+    return { total: 0, pembina: {}, jenjang: {}, bentuk: {}, status: {}, bentukLabels: {} };
+  }
+
+  function parseRekapKabkot(data) {
     const rows = data.rows || [];
+    const byKab = {};
+    const prov = emptyRekapBucket();
     const hi = rows.findIndex(r => {
       const h = (r || []).map(v => normHeaderValue(v).replace(/\n/g, ' '));
-      return h.includes('kewenangan') && h.some(x => x.includes('jenjang')) && h.includes('bentuk');
+      return h.some(x => x.includes('nama kab')) && h.some(x => x.includes('pembina'));
     });
-    if (hi < 0) return [];
-    const h = rows[hi];
-    const cKew = findCol(h, [/kewenangan/], 1);
-    const cJen = findCol(h, [/jenjang/], 2);
-    const cBen = findCol(h, [/bentuk/], 3);
-    const cJml = findCol(h, [/jumlah/], 4);
+    if (hi < 0 || hi + 1 >= rows.length) return { byKab, prov };
 
-    const out = [];
-    for (let i = hi + 1; i < rows.length; i++) {
-      const r = rows[i] || [];
-      const bentuk = String(r[cBen] ?? '').trim();
-      const kew = String(r[cKew] ?? '').trim();
-      const jen = String(r[cJen] ?? '').trim();
-      const jml = parseCleanNum(r[cJml]);
-      if (!bentuk && !kew && !jen) continue;
-      if (jml <= 0) continue;
-      out.push({
-        kewenangan: kew,
-        jenjang: jen,
-        bentuk,
-        bentukKey: normBentukKey(bentuk),
-        jumlah: jml
-      });
+    const grpRow = rows[hi] || [];
+    const subRow = rows[hi + 1] || [];
+    const maxCols = Math.max(grpRow.length, subRow.length);
+
+    let cKab = grpRow.findIndex(v => normHeaderValue(v).includes('nama kab'));
+    if (cKab < 0) cKab = 1;
+
+    // Deteksi batas kelompok kolom dari baris header atas (Pembina, Bentuk, Jenjang Pendidikan, Status, Total Sekolah)
+    const groups = [];
+    let curGroup = '';
+    let cTotal = -1;
+    for (let c = 0; c < maxCols; c++) {
+      const gTxt = String(grpRow[c] ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (gTxt.includes('PEMBINA') || gTxt.includes('KEWENANGAN')) curGroup = 'pembina';
+      else if (gTxt.includes('BENTUK')) curGroup = 'bentuk';
+      else if (gTxt.includes('JENJANG')) curGroup = 'jenjang';
+      else if (gTxt.includes('STATUS')) curGroup = 'status';
+      else if (gTxt.includes('TOTAL SEKOLAH')) { curGroup = 'total'; cTotal = c; }
+      else if (gTxt && c > cKab && !gTxt.includes('PEMBINA')) curGroup = '';
+
+      const sTxt = String(subRow[c] ?? '').replace(/\s+/g, ' ').trim();
+      if (curGroup && curGroup !== 'total' && sTxt) {
+        groups.push({ col: c, group: curGroup, label: sTxt });
+      }
     }
-    return out;
+
+    const addToBucket = (bucket, grp, label, val) => {
+      if (grp === 'pembina') {
+        bucket.pembina[label] = (bucket.pembina[label] || 0) + val;
+      } else if (grp === 'jenjang') {
+        const jl = normJenjangDisplay(label);
+        bucket.jenjang[jl] = (bucket.jenjang[jl] || 0) + val;
+      } else if (grp === 'bentuk') {
+        const bk = normBentukKey(label);
+        bucket.bentuk[bk] = (bucket.bentuk[bk] || 0) + val;
+        bucket.bentukLabels[bk] = label;
+      } else if (grp === 'status') {
+        const sk = String(label || '').trim().toUpperCase();
+        bucket.status[sk] = (bucket.status[sk] || 0) + val;
+      }
+    };
+
+    const mergeInto = (target, src) => {
+      target.total += src.total;
+      ['pembina', 'jenjang', 'bentuk', 'status'].forEach(g => {
+        Object.keys(src[g]).forEach(k => { target[g][k] = (target[g][k] || 0) + src[g][k]; });
+      });
+      Object.assign(target.bentukLabels, src.bentukLabels);
+    };
+
+    let explicitTotalRow = null;
+    for (let i = hi + 2; i < rows.length; i++) {
+      const r = rows[i] || [];
+      const col0 = String(r[0] ?? '').trim().toUpperCase();
+      const rawKab = String(r[cKab] ?? '').trim();
+      const isTotal = col0.includes('TOTAL') || rawKab.toUpperCase().includes('TOTAL');
+      if (!isTotal && !rawKab) continue;
+
+      const bucket = emptyRekapBucket();
+      groups.forEach(g => {
+        const v = parseCleanNum(r[g.col]);
+        if (v > 0 || !bucket[g.group]) addToBucket(bucket, g.group, g.label, v);
+      });
+      if (cTotal >= 0) bucket.total = parseCleanNum(r[cTotal]);
+      if (bucket.total <= 0) {
+        bucket.total = Object.values(bucket.jenjang).reduce((a, b) => a + b, 0)
+          || Object.values(bucket.pembina).reduce((a, b) => a + b, 0);
+      }
+
+      if (isTotal) {
+        explicitTotalRow = bucket;
+      } else {
+        const kk = normKabSpab(rawKab);
+        if (kk) byKab[kk] = bucket;
+      }
+    }
+
+    if (explicitTotalRow && explicitTotalRow.total > 0) {
+      Object.assign(prov, explicitTotalRow);
+    } else {
+      Object.values(byKab).forEach(b => mergeInto(prov, b));
+    }
+
+    return { byKab, prov };
+  }
+
+  function currentRekapBucket() {
+    if (!globalKab) return rekapProv || emptyRekapBucket();
+    return rekapByKab[normKabSpab(globalKab)] || emptyRekapBucket();
+  }
+
+  function getRekapBentukTotal(bucket, bKey) {
+    if (!bucket || !bucket.bentuk) return 0;
+    if (bKey === 'PDF') {
+      return (bucket.bentuk['PDF'] || 0)
+        + (bucket.bentuk['PDF ULA'] || 0)
+        + (bucket.bentuk['PDF WUSTHA'] || 0)
+        + (bucket.bentuk['PDF ULYA'] || 0);
+    }
+    return bucket.bentuk[bKey] || 0;
   }
 
   function activeSpabRows() {
@@ -3806,7 +3912,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const base = activeSpabRows();
     fill('spabFilterKab', 'Semua Kab./Kota', base.map(r => r.kab));
     fill('spabFilterYear', 'Semua Tahun', base.map(r => r.tahun).filter(Boolean), (a, b) => b - a);
-    fill('spabFilterKew', 'Semua Kewenangan', base.map(r => r.kewenangan));
+    fill('spabFilterKew', 'Semua Pembina', base.map(r => r.kewenangan));
     fill('spabFilterJenjang', 'Semua Jenjang', base.map(r => r.jenjang));
     fill('spabFilterBentuk', 'Semua Bentuk', base.map(r => r.bentuk));
     fill('spabFilterFund', 'Semua Sumber Dana', base.map(r => r.sumber));
@@ -3814,7 +3920,8 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
   function renderKpis() {
     const rows = activeSpabRows();
-    const totalSekolahRef = rekapRows.reduce((a, r) => a + r.jumlah, 0);
+    const bucket = currentRekapBucket();
+    const totalSekolahRef = Number(bucket.total) || 0;
     const curYear = new Date().getFullYear();
     const curYearCount = rows.filter(r => r.tahun === curYear).length;
     const kabCount = new Set(rows.map(r => r.kabKey).filter(Boolean)).size;
@@ -3823,7 +3930,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
 
     if ($('spabTotal')) $('spabTotal').textContent = fmt(rows.length);
     if ($('spabTotalSub')) {
-      if (!globalKab && totalSekolahRef > 0) {
+      if (totalSekolahRef > 0) {
         const pct = (rows.length / totalSekolahRef * 100).toFixed(2).replace('.', ',');
         $('spabTotalSub').textContent = `${pct}% dari ${fmt(totalSekolahRef)} satuan pendidikan`;
       } else {
@@ -3860,84 +3967,120 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const sumEl = $('spabCapSummary');
     const rowsEl = $('spabCapRows');
     const noteEl = $('spabCapNote');
+    const moreBtn = $('spabCapMoreBtn');
     if (!rowsEl) return;
 
     const rows = activeSpabRows();
-    const isProv = !globalKab;
+    const bucket = currentRekapBucket();
+    const totalRef = Number(bucket.total) || 0;
+    const hasBucketRef = totalRef > 0;
+
     if (noteEl) {
-      noteEl.textContent = isProv
-        ? 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP SEKOLAH / SIPDP).'
-        : `Menampilkan jumlah SPAB di ${globalKab} per kategori (persentase terhadap rekap provinsi hanya berlaku di tampilan Jawa Tengah).`;
+      noteEl.textContent = globalKab
+        ? `Perbandingan sekolah SPAB terhadap total satuan pendidikan ${globalKab} (sumber: REKAP KABKOT).`
+        : 'Perbandingan sekolah SPAB terhadap total satuan pendidikan Provinsi Jawa Tengah (sumber: REKAP KABKOT).';
     }
 
-    const totalRef = rekapRows.reduce((a, r) => a + r.jumlah, 0);
-    const items = [];
-    let outsideRefCount = 0;
+    let items = [];
+    let extraNote = '';
+    let totalBentukCount = 0;
 
-    if (activeCapTab === 'kewenangan') {
-      const refMap = {};
-      rekapRows.forEach(r => { refMap[r.kewenangan] = (refMap[r.kewenangan] || 0) + r.jumlah; });
+    if (activeCapTab === 'pembina') {
+      const refMap = bucket.pembina || {};
       const spabMap = {};
       rows.forEach(r => { const k = r.kewenangan || 'Lainnya'; spabMap[k] = (spabMap[k] || 0) + 1; });
-      const keys = [...new Set([...Object.keys(refMap), ...Object.keys(spabMap)])];
-      keys.forEach(k => items.push({ label: k, sub: '', spab: spabMap[k] || 0, ref: refMap[k] || 0 }));
+      const order = ['Kemendikdasmen', 'Kemenag', 'Kemensos', 'KKP'];
+      const keys = [...new Set([...order, ...Object.keys(refMap), ...Object.keys(spabMap)])];
+      keys.forEach(k => {
+        if ((spabMap[k] || 0) > 0 || (refMap[k] || 0) > 0 || order.includes(k)) {
+          items.push({ label: k, sub: '', desc: '', spab: spabMap[k] || 0, ref: refMap[k] || 0 });
+        }
+      });
       items.sort((a, b) => b.spab - a.spab || b.ref - a.ref);
     } else if (activeCapTab === 'jenjang') {
-      const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
-      const refMap = {};
-      rekapRows.forEach(r => { refMap[r.jenjang] = (refMap[r.jenjang] || 0) + r.jumlah; });
+      const order = ['PAUD', 'Dasar', 'Menengah', 'DIKMAS'];
+      const refMap = bucket.jenjang || {};
       const spabMap = {};
       rows.forEach(r => { const k = r.jenjang || 'Lainnya'; spabMap[k] = (spabMap[k] || 0) + 1; });
       const keys = [...new Set([...order, ...Object.keys(refMap), ...Object.keys(spabMap)])];
       keys.forEach(k => {
-        if ((spabMap[k] || 0) > 0 || (refMap[k] || 0) > 0) {
+        if ((spabMap[k] || 0) > 0 || (refMap[k] || 0) > 0 || order.includes(k)) {
           items.push({ label: k, sub: '', desc: JENJANG_DESC[k] || '', spab: spabMap[k] || 0, ref: refMap[k] || 0 });
         }
       });
-    } else {
-      const refByKey = {};
-      rekapRows.forEach(r => {
-        refByKey[r.bentukKey] = { label: r.bentuk, sub: r.jenjang, ref: r.jumlah, kew: r.kewenangan };
+    } else if (activeCapTab === 'status') {
+      const refMap = bucket.status || {};
+      const spabMap = {};
+      let filledCount = 0;
+      rows.forEach(r => {
+        if (r.status) {
+          filledCount += 1;
+          spabMap[r.status] = (spabMap[r.status] || 0) + 1;
+        }
       });
+      const order = ['NEGERI', 'SWASTA'];
+      const keys = [...new Set([...order, ...Object.keys(refMap), ...Object.keys(spabMap)])];
+      keys.forEach(k => {
+        const label = k === 'NEGERI' ? 'Negeri' : k === 'SWASTA' ? 'Swasta' : k;
+        items.push({ label, sub: '', desc: '', spab: spabMap[k] || 0, ref: refMap[k] || 0, statusMissing: filledCount === 0 });
+      });
+      if (filledCount === 0) {
+        extraNote = 'Kolom Status (Negeri/Swasta) pada INPUT DATA SPAB belum terisi — saat ini menampilkan total referensi dari REKAP KABKOT.';
+      }
+    } else {
+      // Bentuk Sekolah (PDF digabung dari PDF ULA + WUSTHA + ULYA)
       const spabByKey = {};
       rows.forEach(r => {
         const k = r.bentukKey || 'LAINNYA';
         if (!spabByKey[k]) spabByKey[k] = { label: r.bentuk || 'Lainnya', sub: r.jenjang, spab: 0 };
         spabByKey[k].spab += 1;
       });
-      const allKeys = [...new Set([...Object.keys(refByKey), ...Object.keys(spabByKey)])];
-      allKeys.forEach(k => {
-        const refObj = refByKey[k];
+      const allKeysSet = new Set([...Object.keys(bucket.bentuk || {}), ...Object.keys(spabByKey)]);
+      // Sembunyikan sub-kolom PDF ULA/WUSTHA/ULYA di tampilan utama agar tidak dobel dengan PDF gabungan
+      ['PDF ULA', 'PDF WUSTHA', 'PDF ULYA'].forEach(k => {
+        if (!spabByKey[k]) allKeysSet.delete(k);
+      });
+      if (spabByKey['PDF'] || getRekapBentukTotal(bucket, 'PDF') > 0) allKeysSet.add('PDF');
+
+      const allItems = [];
+      allKeysSet.forEach(k => {
         const spObj = spabByKey[k];
         const spabCnt = spObj ? spObj.spab : 0;
-        const refCnt = refObj ? refObj.ref : 0;
-        if (!refObj && spabCnt > 0) outsideRefCount += spabCnt;
-        items.push({
-          label: refObj ? refObj.label : spObj.label,
-          sub: refObj ? refObj.sub : (spObj ? spObj.sub : ''),
-          spab: spabCnt,
-          ref: refCnt
-        });
+        const refCnt = getRekapBentukTotal(bucket, k);
+        const label = k === 'PDF' ? 'PDF (Ula/Wustha/Ulya)' : (spObj ? spObj.label : (bucket.bentukLabels[k] || k));
+        allItems.push({ key: k, label, sub: spObj ? spObj.sub : '', desc: '', spab: spabCnt, ref: refCnt });
       });
-      items.sort((a, b) => {
+      allItems.sort((a, b) => {
+        if (b.spab !== a.spab && (a.spab === 0 || b.spab === 0)) return b.spab - a.spab;
         const pa = a.ref > 0 ? a.spab / a.ref : -1;
         const pb = b.ref > 0 ? b.spab / b.ref : -1;
-        if (b.spab !== a.spab && (a.spab === 0 || b.spab === 0)) return b.spab - a.spab;
-        return pb - pa || b.spab - a.spab;
+        return pb - pa || b.spab - a.spab || b.ref - a.ref;
       });
+      totalBentukCount = allItems.length;
+      items = showAllBentuk ? allItems : allItems.filter(it => it.spab > 0 || PRIMARY_BENTUK_KEYS.has(it.key));
+    }
+
+    if (moreBtn) {
+      if (activeCapTab === 'bentuk' && totalBentukCount > items.length) {
+        moreBtn.hidden = false;
+        moreBtn.textContent = `Lihat semua bentuk (${fmt(totalBentukCount)}) ↓`;
+      } else if (activeCapTab === 'bentuk' && showAllBentuk && totalBentukCount > 13) {
+        moreBtn.hidden = false;
+        moreBtn.textContent = 'Tampilkan bentuk utama ↑';
+      } else {
+        moreBtn.hidden = true;
+      }
     }
 
     if (sumEl) {
       let pills = '';
-      if (isProv && totalRef > 0) {
+      if (hasBucketRef) {
         const totalPct = (rows.length / totalRef * 100).toFixed(2).replace('.', ',');
         pills += `<span class="spab-cap-pill">Total SPAB: ${fmt(rows.length)} / ${fmt(totalRef)} sekolah (${totalPct}%)</span>`;
       } else {
         pills += `<span class="spab-cap-pill">Total SPAB terpilih: ${fmt(rows.length)} sekolah</span>`;
       }
-      if (outsideRefCount > 0) {
-        pills += `<span class="spab-cap-pill warn">${fmt(outsideRefCount)} sekolah di luar kategori rekap SIPDP (mis. PDF)</span>`;
-      }
+      if (extraNote) pills += `<span class="spab-cap-pill warn">${esc(extraNote)}</span>`;
       sumEl.innerHTML = pills;
     }
 
@@ -3946,18 +4089,17 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       return;
     }
 
-    const maxLocal = Math.max(...items.map(x => x.spab), 1);
     rowsEl.innerHTML = items.map(it => {
-      const hasRef = isProv && it.ref > 0;
+      const hasRef = hasBucketRef && it.ref > 0;
       const pct = hasRef ? (it.spab / it.ref * 100) : 0;
       const pctLabel = hasRef ? `${pct < 0.01 && pct > 0 ? '<0,01' : pct.toFixed(2).replace('.', ',')}%` : '—';
-      const barWidth = hasRef
-        ? (it.spab > 0 ? Math.max(2, Math.min(100, pct)) : 0)
-        : (it.spab > 0 ? Math.max(3, it.spab / maxLocal * 100) : 0);
-      const valText = hasRef
-        ? `${fmt(it.spab)} / ${fmt(it.ref)}<em>${pctLabel}</em>`
-        : `${fmt(it.spab)} SPAB${it.ref === 0 && isProv ? '<em>di luar rekap</em>' : ''}`;
-      return `<div class="spab-cap-item${!hasRef && isProv ? ' no-ref' : ''}">
+      const barWidth = hasRef && it.spab > 0 ? Math.max(2, Math.min(100, pct)) : 0;
+      const valText = it.statusMissing && hasRef
+        ? `— / ${fmt(it.ref)}<em>belum terdata</em>`
+        : (hasRef
+            ? `${fmt(it.spab)} / ${fmt(it.ref)}<em>${pctLabel}</em>`
+            : `${fmt(it.spab)} SPAB`);
+      return `<div class="spab-cap-item${!hasRef ? ' no-ref' : ''}">
         <div class="spab-cap-meta">
           <div class="spab-cap-label-wrap">
             <b>${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</b>
@@ -4169,15 +4311,32 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       destroySpabChart('jenjang');
       let labels = [], data = [], colors = [];
       const titleEl = $('spabDistTitle'), subEl = $('spabDistSub');
-      if (distMode === 'kewenangan') {
-        if (titleEl) titleEl.textContent = 'Sebaran per Kewenangan';
-        if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut kewenangan pembina';
+      if (distMode === 'pembina' || distMode === 'kewenangan') {
+        if (titleEl) titleEl.textContent = 'Sebaran per Pembina';
+        if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut pembina satuan pendidikan';
         const m = {};
         rows.forEach(r => { const k = r.kewenangan || 'Lainnya'; m[k] = (m[k] || 0) + 1; });
         const pairs = Object.entries(m).sort((a, b) => b[1] - a[1]);
         labels = pairs.map(x => x[0]);
         data = pairs.map(x => x[1]);
-        colors = ['#0d3b66', '#2e9f62', '#64748b'];
+        colors = ['#0d3b66', '#2e9f62', '#f59e0b', '#7c3aed', '#64748b'];
+      } else if (distMode === 'status') {
+        if (titleEl) titleEl.textContent = 'Sebaran per Status Sekolah';
+        if (subEl) subEl.textContent = 'Perbandingan Negeri vs Swasta';
+        const m = {};
+        rows.forEach(r => { if (r.status) m[r.status] = (m[r.status] || 0) + 1; });
+        const pairs = Object.entries(m).sort((a, b) => b[1] - a[1]);
+        if (!pairs.length) {
+          const b = currentRekapBucket();
+          labels = ['Negeri (Ref)', 'Swasta (Ref)'];
+          data = [b.status?.NEGERI || 0, b.status?.SWASTA || 0];
+          colors = ['#0d3b66', '#60a5fa'];
+          if (subEl) subEl.textContent = 'Referensi total sekolah REKAP KABKOT (kolom Status di INPUT DATA SPAB belum terisi)';
+        } else {
+          labels = pairs.map(x => x[0] === 'NEGERI' ? 'Negeri' : x[0] === 'SWASTA' ? 'Swasta' : x[0]);
+          data = pairs.map(x => x[1]);
+          colors = ['#0d3b66', '#1976a8', '#64748b'];
+        }
       } else if (distMode === 'bentuk') {
         if (titleEl) titleEl.textContent = 'Sebaran per Bentuk Sekolah';
         if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut bentuk satuan pendidikan';
@@ -4190,7 +4349,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       } else {
         if (titleEl) titleEl.textContent = 'Sebaran per Jenjang Pendidikan';
         if (subEl) subEl.textContent = 'Distribusi sekolah SPAB menurut jenjang pendidikan';
-        const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+        const order = ['PAUD', 'Dasar', 'Menengah', 'DIKMAS'];
         const m = {};
         rows.forEach(r => { const k = r.jenjang || 'Lainnya'; m[k] = (m[k] || 0) + 1; });
         labels = order.filter(k => m[k] > 0).concat(Object.keys(m).filter(k => !order.includes(k)));
@@ -4289,28 +4448,31 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     return m;
   }
 
-  function colorForSpabCount(cnt) {
-    if (cnt >= 40) return '#0d3b66';
-    if (cnt >= 10) return '#1976a8';
-    if (cnt >= 1) return '#60a5fa';
-    return '#e2e8f0';
+  function colorForSpabPct(pct, cnt) {
+    if (!cnt || cnt <= 0) return '#e2e8f0';
+    const p = Math.min(100, Math.max(0, Number(pct) || 0));
+    if (p < 10) return '#dbeafe';  // >0 - <10%
+    if (p < 25) return '#93c5fd';  // 10 - <25%
+    if (p < 50) return '#3b82f6';  // 25 - <50%
+    if (p < 75) return '#1d4ed8';  // 50 - <75%
+    return '#0d3b66';              // 75 - 100%
   }
 
   function updateSpabMapLegend() {
     const leg = $('spabMapLegend');
     const title = $('spabMapTitle');
     const sub = $('spabMapSub');
-    if (title) title.textContent = mapMode === 'sekber' ? 'Peta Status Sekber SPAB' : 'Peta Sebaran Sekolah SPAB';
+    if (title) title.textContent = mapMode === 'sekber' ? 'Peta Status Sekber SPAB' : 'Peta Persentase SPAB';
     if (sub) {
       sub.textContent = mapMode === 'sekber'
         ? 'Status pembentukan SK Sekretariat Bersama SPAB per Kabupaten/Kota.'
-        : 'Jumlah sekolah SPAB terdata per Kabupaten/Kota di Jawa Tengah.';
+        : 'Persentase sekolah SPAB terhadap total satuan pendidikan per Kabupaten/Kota.';
     }
     if (!leg) return;
     if (mapMode === 'sekber') {
       leg.innerHTML = '<span><i style="background:#2e9f62"></i>Sudah Terbentuk Sekber</span><span><i style="background:#cbd5e1"></i>Belum Terbentuk</span>';
     } else {
-      leg.innerHTML = '<span><i style="background:#0d3b66"></i>≥ 40 sekolah</span><span><i style="background:#1976a8"></i>10–39 sekolah</span><span><i style="background:#60a5fa"></i>1–9 sekolah</span><span><i style="background:#e2e8f0"></i>Belum ada data</span>';
+      leg.innerHTML = '<span><i style="background:#0d3b66"></i>75–100%</span><span><i style="background:#1d4ed8"></i>50–&lt;75%</span><span><i style="background:#3b82f6"></i>25–&lt;50%</span><span><i style="background:#93c5fd"></i>10–&lt;25%</span><span><i style="background:#dbeafe"></i>&lt;10%</span><span><i style="background:#e2e8f0"></i>0 / belum ada</span>';
     }
   }
 
@@ -4333,17 +4495,26 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
         return;
       }
       const cnt = countMap[k] || 0;
+      const totSek = (rekapByKab[k] && Number(rekapByKab[k].total)) || 0;
+      const pct = totSek > 0 ? (cnt / totSek * 100) : 0;
+      const pctStr = totSek > 0 ? `${pct.toFixed(2).replace('.', ',')}%` : '—';
       const sek = sekMap[k];
       const fillColor = mapMode === 'sekber'
         ? (sek && sek.terbentuk ? '#2e9f62' : '#cbd5e1')
-        : colorForSpabCount(cnt);
-      layer.setStyle({ fillColor, weight: 1.4, color: '#fff', fillOpacity: 0.8 });
+        : colorForSpabPct(pct, cnt);
+      layer.setStyle({ fillColor, weight: 1.4, color: '#fff', fillOpacity: 0.85 });
       layer.off('click');
       layer.on('click', () => {
         const sekTxt = sek && sek.terbentuk
           ? `<b style="color:#047857">Terbentuk</b>${sek.noSk ? ` (${esc(sek.noSk)})` : ''}${sek.skUrl ? `<br><a href="${esc(sek.skUrl)}" target="_blank" rel="noopener noreferrer">Lihat SK Sekber ↗</a>` : ''}`
           : '<span style="color:#64748b">Belum terbentuk</span>';
-        layer.bindPopup(`<div style="min-width:190px"><b style="font-size:14px">${esc(nama)}</b><br>Sekolah SPAB: <b>${fmt(cnt)}</b><br>Sekber SPAB: ${sekTxt}</div>`).openPopup();
+        layer.bindPopup(`<div style="min-width:210px;line-height:1.5">
+          <b style="font-size:14px">${esc(nama)}</b><br>
+          SPAB Terbentuk: <b>${fmt(cnt)}</b><br>
+          Total Sekolah: <b>${totSek > 0 ? fmt(totSek) : '—'}</b><br>
+          Persentase: <b>${pctStr}</b><br>
+          Sekber SPAB: ${sekTxt}
+        </div>`).openPopup();
       });
 
       if (spabLabelLayer && nama) {
@@ -4428,7 +4599,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const th = (label, key) => `<button type="button" class="table-sort-btn" data-spab-sort="${key}">${esc(label)} <span>${sortKey === key ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}</span></button>`;
     table.querySelector('thead').innerHTML = `<tr>
       <th>${th('No', 'no')}</th><th>${th('Kab./Kota', 'kab')}</th><th>${th('Nama Sekolah', 'sekolah')}</th>
-      <th>${th('Kewenangan', 'kewenangan')}</th><th>${th('Jenjang', 'jenjang')}</th><th>${th('Bentuk', 'bentuk')}</th>
+      <th>${th('Pembina', 'kewenangan')}</th><th>${th('Jenjang', 'jenjang')}</th><th>${th('Bentuk', 'bentuk')}</th>
       <th>${th('Tahun', 'tahun')}</th><th>${th('Sumber Dana', 'sumber')}</th><th>${th('Dokumen', 'dokLabel')}</th>
     </tr>`;
 
@@ -4467,7 +4638,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       ['Nama Sekolah', r.sekolah],
       ['Tanggal Pembentukan', formatSpabDate(r.tanggal)],
       ['Tahun', r.tahun || '—'],
-      ['Kewenangan', r.kewenangan || '—'],
+      ['Pembina', r.kewenangan || '—'],
       ['Jenjang Pendidikan', r.jenjang || '—'],
       ['Bentuk Sekolah', r.bentuk || '—'],
       ['Ancaman', r.ancaman || '—'],
@@ -4565,7 +4736,7 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     try {
       sessionStorage.setItem(SPAB_CFG.cacheKey, JSON.stringify({
         ts: Date.now(),
-        data: { spabRows, sekberRows, rekapRows, spabUpdateLabel }
+        data: { spabRows, sekberRows, rekapByKab, rekapProv, spabUpdateLabel }
       }));
     } catch (_) {}
   }
@@ -4574,10 +4745,11 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     if (loading) return;
     if (!force) {
       const cached = readCache();
-      if (cached && Array.isArray(cached.spabRows) && cached.spabRows.length) {
+      if (cached && Array.isArray(cached.spabRows) && cached.spabRows.length && cached.rekapProv) {
         spabRows = cached.spabRows;
         sekberRows = cached.sekberRows || [];
-        rekapRows = cached.rekapRows || [];
+        rekapByKab = cached.rekapByKab || {};
+        rekapProv = cached.rekapProv || emptyRekapBucket();
         spabUpdateLabel = cached.spabUpdateLabel || '';
         loaded = true;
         if (!silent) {
@@ -4602,7 +4774,9 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
       .then(([dSpab, dSekber, dRekap]) => {
         spabRows = parseSpabData(dSpab);
         sekberRows = parseSekberData(dSekber);
-        rekapRows = parseRekapData(dRekap);
+        const parsedRekap = parseRekapKabkot(dRekap);
+        rekapByKab = parsedRekap.byKab;
+        rekapProv = parsedRekap.prov;
         loaded = true;
         writeCache();
         if (!silent) {
@@ -4718,10 +4892,13 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
     const kabSort = $('spabKabModalSort');
     if (kabSort) kabSort.addEventListener('change', renderKabModalChart);
 
+    const capMoreBtn = $('spabCapMoreBtn');
+    if (capMoreBtn) capMoreBtn.addEventListener('click', () => { showAllBentuk = !showAllBentuk; renderCapaian(); });
+
     document.addEventListener('click', e => {
       const capBtn = e.target.closest?.('[data-spab-cap]');
       if (capBtn) {
-        activeCapTab = capBtn.getAttribute('data-spab-cap') || 'kewenangan';
+        activeCapTab = capBtn.getAttribute('data-spab-cap') || 'pembina';
         document.querySelectorAll('[data-spab-cap]').forEach(b => b.classList.toggle('active', b === capBtn));
         renderCapaian();
         return;
@@ -4765,25 +4942,22 @@ if(destanaPageSizeEl){destanaPageSizeEl.addEventListener('change',()=>{rowsPerPa
   };
   window.getSpabDashSummary = function () {
     if (!Array.isArray(spabRows) || !spabRows.length) return null;
-    const refByJenjang = {};
-    let refTotal = 0;
-    rekapRows.forEach(r => {
-      refTotal += r.jumlah;
-      if (r.jenjang) refByJenjang[r.jenjang] = (refByJenjang[r.jenjang] || 0) + r.jumlah;
-    });
+    const refByJenjang = (rekapProv && rekapProv.jenjang) || {};
+    const refTotal = Number(rekapProv && rekapProv.total) || 0;
     const spabByJenjang = {};
     spabRows.forEach(r => {
       const k = r.jenjang || 'Lainnya';
       spabByJenjang[k] = (spabByJenjang[k] || 0) + 1;
     });
-    const order = ['PAUD', 'Dasar', 'Menengah', 'Khusus'];
+    const order = ['PAUD', 'Dasar', 'Menengah', 'DIKMAS'];
     const jenjang = order.map(k => ({
       label: k,
       desc: JENJANG_DESC[k] || '',
       spab: spabByJenjang[k] || 0,
-      ref: refByJenjang[k] || 0
+      ref: Number(refByJenjang[k]) || 0
     }));
     return {
+      version: 2,
       total: spabRows.length,
       refTotal,
       sekberOk: sekberRows.filter(r => r.terbentuk).length,
