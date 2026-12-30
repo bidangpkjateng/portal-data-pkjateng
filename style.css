@@ -1023,7 +1023,7 @@ body.map-expanded-open{overflow:hidden;}
 .spab-chart-box{position:relative;height:300px}
 .spab-charts .chartpanel{min-height:360px}
 
-.spab-map-pair{display:grid;grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:16px;align-items:stretch;margin-bottom:18px}
+.spab-map-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;margin-bottom:18px}
 .spab-map-pair > .panel{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
 .spab-map-panel{overflow:hidden}
 .spab-inarisk-panel{overflow:hidden}
@@ -1046,9 +1046,12 @@ body.map-expanded-open{overflow:hidden;}
 .spab-map-panel.is-expanded .spab-map{height:calc(94vh - 165px)!important;min-height:360px!important}
 .spab-inarisk-panel.is-expanded .spab-inarisk-wrap{height:calc(94vh - 115px)!important;min-height:380px!important}
 
-/* Warna kartu SPAB di Dashboard Utama */
+/* Warna ikon SPAB di Dashboard Utama (warna angka disamakan dengan kartu lain) */
 .kpi-spab .kpi-icon{background:#e0f2fe;color:#0284c7}
-.dash-kpi.kpi-spab strong{color:#0284c7}
+
+/* Tautan eksternal di sidebar (InaRISK Jawa Tengah) */
+.nav-external{text-decoration:none}
+.nav-external .nav-ext-arrow{margin-left:auto;font-style:normal;font-size:12px;opacity:.75}
 @media(max-width:1050px){
   .spab-map-pair{grid-template-columns:1fr}
   .spab-map{height:380px;min-height:320px}
